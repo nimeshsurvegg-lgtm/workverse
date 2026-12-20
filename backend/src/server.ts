@@ -13,6 +13,7 @@ import dashboardRoutes from './routes/dashboard.routes';
 import adminRoutes from './routes/admin.routes';
 import ecosystemRoutes from './routes/ecosystem.routes';
 import operationsRoutes from './routes/operations.routes';
+import { getFeaturedWorkspaces, getPlatformOverview, getPublicPlans } from './controllers/publicRead.controller';
 import { errorHandler } from './middleware/errorHandler';
 import { prisma } from './utils/prisma';
 
@@ -85,6 +86,9 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/ecosystem', ecosystemRoutes);
 app.use('/api/ops', operationsRoutes);
+app.get('/api/public/workspaces/featured', getFeaturedWorkspaces);
+app.get('/api/public/platform-overview', getPlatformOverview);
+app.get('/api/public/plans', getPublicPlans);
 
 app.use(errorHandler);
 

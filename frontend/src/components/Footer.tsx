@@ -15,7 +15,7 @@ export function Footer() {
             </div>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-300">
               Your Work. Your Space. Your Next Opportunity. One unified ecosystem connecting Reverse
-              Recruitment and DeskShare across India and global hubs.
+              Recruitment and DeskShare across Mumbai, Navi Mumbai and Pune.
             </p>
           </div>
           <div>

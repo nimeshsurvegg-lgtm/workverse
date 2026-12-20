@@ -32,6 +32,10 @@ import {
   validateBookingTransition,
   verifyAccessCodeFormat,
 } from '../src/utils/operations';
+import {
+  INDIAN_MOBILE_REGEX,
+  validatePublicSearchParams,
+} from '../src/controllers/publicRead.controller';
 
 process.env.JWT_SECRET = 'test-secret-for-unit-tests-only-123456';
 
@@ -489,4 +493,15 @@ test('Operations engine: booking state machine and QR code verification', () => 
 
   assert.equal(verifyAccessCodeFormat('WV-CHK-A104', 'wv-chk-a104'), true);
   assert.equal(verifyAccessCodeFormat('WV-CHK-A104', 'WV-CHK-WRONG'), false);
+});
+
+test('Regional validators: +91 mobile regex and public search params', () => {
+  assert.equal(INDIAN_MOBILE_REGEX.test('+919820011223'), true);
+  assert.equal(INDIAN_MOBILE_REGEX.test('+915820011223'), false);
+  assert.equal(INDIAN_MOBILE_REGEX.test('9820011223'), false);
+
+  assert.equal(validatePublicSearchParams({ city: 'Mumbai', startTime: '09:00', endTime: '17:00' }).ok, true);
+  assert.equal(validatePublicSearchParams({ city: 'Delhi' }).ok, false);
+  assert.equal(validatePublicSearchParams({ city: 'Pune', startTime: '17:00', endTime: '09:00' }).ok, false);
+  assert.equal(validatePublicSearchParams({ date: '2020-01-01' }).ok, false);
 });

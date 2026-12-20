@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Sparkles, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { apiRequest } from '@/services/api';
@@ -17,6 +17,8 @@ const DEMO_ACCOUNTS = [
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromPath = (location.state as { from?: string } | null)?.from;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -32,7 +34,7 @@ export function LoginPage() {
     setLoading(true);
     try {
       const user = await login(email, password);
-      navigate(user.role === 'ADMIN' ? '/admin' : '/dashboard');
+      navigate(fromPath || (user.role === 'ADMIN' ? '/admin' : '/dashboard'), { replace: true });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -47,7 +49,7 @@ export function LoginPage() {
     setLoading(true);
     try {
       const user = await login(demoEmail, demoPass);
-      navigate(user.role === 'ADMIN' ? '/admin' : '/dashboard');
+      navigate(fromPath || (user.role === 'ADMIN' ? '/admin' : '/dashboard'), { replace: true });
     } catch (err) {
       setError((err as Error).message);
     } finally {

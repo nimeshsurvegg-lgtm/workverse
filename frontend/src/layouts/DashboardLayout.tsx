@@ -1,0 +1,185 @@
+import { useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import {
+  BarChart3,
+  Bell,
+  Briefcase,
+  Building2,
+  Calendar,
+  FileText,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  QrCode,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
+import { CommandSearch } from '@/components/CommandSearch';
+import { ContextSwitcher } from '@/components/ContextSwitcher';
+
+export function DashboardLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  const mainNav = [
+    { to: '/candidate/dashboard', label: 'Candidate Overview', icon: LayoutDashboard },
+    { to: '/candidate/profile', label: 'Professional Profile', icon: Briefcase },
+    { to: '/candidate/invitations', label: 'Interview Invitations', icon: MessageSquare },
+    { to: '/deskshare', label: 'DeskShare Marketplace', icon: Building2 },
+    { to: '/deskshare/my-bookings', label: 'My Bookings & Passes', icon: QrCode },
+    { to: '/ecosystem/interview-spaces', label: 'Interview → Workspace', icon: Sparkles },
+    { to: '/network', label: 'Professional Network', icon: Users },
+    { to: '/events', label: 'Events & Workshops', icon: Calendar },
+  ];
+
+  const businessNav = [
+    ...(user?.role === 'COMPANY' || user?.role === 'ADMIN'
+      ? [
+          { to: '/company/dashboard', label: 'Company Portal', icon: Building2 },
+          { to: '/recruiter/discover', label: 'Talent Discovery', icon: Users },
+          { to: '/recruiter/pipeline', label: 'Hiring Pipeline', icon: Layers },
+          { to: '/company/spaces', label: 'Unused Office Spaces', icon: Calendar },
+          { to: '/benefits/workspaces', label: 'Workspace Credits', icon: Wallet },
+        ]
+      : []),
+    ...(user?.role === 'PROVIDER' || user?.role === 'COMPANY' || user?.role === 'ADMIN'
+      ? [
+          { to: '/provider/dashboard', label: 'Provider Dashboard', icon: LayoutDashboard },
+          { to: '/provider/inventory', label: 'Floor Maps & Inventory', icon: Layers },
+          { to: '/provider/check-in', label: 'Check-In Verification', icon: QrCode },
+          { to: '/provider/analytics', label: 'Revenue & Reviews', icon: BarChart3 },
+        ]
+      : []),
+    ...(user?.role === 'ADMIN'
+      ? [
+          { to: '/admin/dashboard', label: 'Admin Console', icon: ShieldCheck },
+          { to: '/admin/organizations', label: 'KYC & Verifications', icon: FileText },
+          { to: '/admin/finance', label: 'Finance & Disputes', icon: Wallet },
+        ]
+      : []),
+  ];
+
+  const systemNav = [
+    { to: '/notifications', label: 'Notifications', icon: Bell },
+    { to: '/settings/account', label: 'Account Settings', icon: Settings },
+    { to: '/settings/privacy-security', label: 'Privacy & Security', icon: ShieldCheck },
+    { to: '/support', label: 'Help & Disputes', icon: MessageSquare },
+  ];
+
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-2.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
+      isActive
+        ? 'border-ink bg-sticky text-ink shadow-brutal-sm'
+        : 'border-transparent text-ink hover:border-ink/20 hover:bg-cream-100'
+    }`;
+
+  const renderNavSection = (title: string, items: typeof mainNav, onClick?: () => void) => (
+    <div className="space-y-1">
+      <p className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+        {title}
+      </p>
+      {items.map((item) => (
+        <NavLink key={item.to} to={item.to} onClick={onClick} className={linkClass}>
+          <item.icon className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{item.label}</span>
+        </NavLink>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-cream-50">
+      <aside className="hidden w-64 shrink-0 flex-col border-r-2 border-ink bg-white p-4 lg:flex">
+        <Link to="/" className="flex items-center gap-2.5 border-b-2 border-dashed border-ink/20 px-2 pb-4">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-ink bg-sticky text-ink shadow-brutal-sm">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="font-display text-lg font-extrabold leading-none tracking-tight text-ink">
+              WORK<span className="text-cobalt">VERSE</span>
+            </p>
+            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Unified Platform
+            </p>
+          </div>
+        </Link>
+
+        <nav className="mt-4 flex-1 space-y-4 overflow-y-auto pr-1" aria-label="Dashboard navigation">
+          {renderNavSection('Main Workspace', mainNav)}
+          {businessNav.length > 0 && renderNavSection('Business & Ops', businessNav)}
+          {renderNavSection('Account & Support', systemNav)}
+        </nav>
+
+        <div className="mt-4 space-y-2.5 border-t-2 border-dashed border-ink/20 pt-3">
+          {user && (
+            <div className="flex items-center gap-2.5 rounded-xl border-2 border-ink bg-cream-50 p-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-ink bg-mint text-xs font-extrabold text-ink">
+                {user.fullName.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-ink">{user.fullName}</p>
+                <p className="truncate text-[10px] font-semibold text-slate-500">{user.email}</p>
+              </div>
+            </div>
+          )}
+          <Button variant="outline" size="sm" className="w-full justify-start" onClick={handleLogout}>
+            <LogOut className="h-4 w-4" /> Sign Out
+          </Button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b-2 border-ink bg-cream-50/95 px-4 backdrop-blur-md lg:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen((v) => !v)}
+              className="rounded-xl border-2 border-ink bg-white p-1.5 text-ink lg:hidden"
+              aria-label="Toggle dashboard menu"
+            >
+              {drawerOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+            <CommandSearch />
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <ContextSwitcher />
+            <Link
+              to="/notifications"
+              className="rounded-xl border-2 border-ink bg-white p-1.5 text-ink shadow-brutal-sm hover:bg-cream-100"
+              aria-label="Notifications"
+            >
+              <Bell className="h-4 w-4" />
+            </Link>
+          </div>
+        </header>
+
+        {drawerOpen && (
+          <div className="max-h-[75vh] overflow-y-auto border-b-2 border-ink bg-white p-4 space-y-4 lg:hidden">
+            {renderNavSection('Main Workspace', mainNav, () => setDrawerOpen(false))}
+            {businessNav.length > 0 && renderNavSection('Business & Ops', businessNav, () => setDrawerOpen(false))}
+            {renderNavSection('Account & Support', systemNav, () => setDrawerOpen(false))}
+          </div>
+        )}
+
+        <main className="flex-1">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -4,225 +4,296 @@ import {
   ArrowRight,
   Briefcase,
   Building2,
-  CheckCircle2,
-  QrCode,
+  MapPin,
   Sparkles,
+  Star,
+  CalendarClock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { apiRequest } from '@/services/api';
-import { CandidateProfile, Workspace } from '@/types';
-import { formatCurrency, formatSalaryRange, getInitials } from '@/utils/format';
+import { formatCurrency } from '@/utils/format';
+
+interface FeaturedWorkspace {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  facilities: string[];
+  minPricePerHour: number | null;
+  minPricePerDay: number | null;
+  reviewCount: number;
+  rating: number | null;
+}
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const [candidates, setCandidates] = useState<CandidateProfile[]>([]);
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [quickMode, setQuickMode] = useState<'spaces' | 'talent'>('spaces');
-  const [quickQuery, setQuickQuery] = useState('');
+  const [tab, setTab] = useState<'workspace' | 'talent'>('workspace');
+  const [city, setCity] = useState('Mumbai');
+  const [date, setDate] = useState(new Date(Date.now() + 86400000).toISOString().split('T')[0]);
+  const [spaceType, setSpaceType] = useState('HOT_DESK');
+  const [roleQuery, setRoleQuery] = useState('');
+  const [workspaces, setWorkspaces] = useState<FeaturedWorkspace[]>([]);
 
   useEffect(() => {
-    apiRequest<{ candidates: CandidateProfile[] }>('/recruitment/candidates?limit=6')
-      .then((res) => setCandidates(res.candidates.slice(0, 3)))
-      .catch(() => {});
-    apiRequest<{ workspaces: Workspace[] }>('/deskshare/workspaces?limit=12')
-      .then((res) => setWorkspaces(res.workspaces.slice(0, 6)))
+    apiRequest<{ workspaces: FeaturedWorkspace[] }>('/public/workspaces/featured')
+      .then((res) => setWorkspaces(res.workspaces || []))
       .catch(() => {});
   }, []);
 
-  const deskRows =
-    workspaces.length > 0
-      ? workspaces.slice(0, 5).map((ws, idx) => ({
-          id: ws.id,
-          name: ws.name.replace('[DEMO] ', ''),
-          desks: ws.listings.reduce((s, l) => s + l.capacity, 0) || idx + 2,
-          price: ws.minPricePerDay || 290,
-          currency: ws.listings[0]?.currency || 'INR',
-          highlight: idx === 0 || idx === 3,
-        }))
-      : [
-          { id: '1', name: 'Kintsugi Design Lab', desks: 8, price: 290, currency: 'INR', highlight: true },
-          { id: '2', name: 'Workbench Pune', desks: 6, price: 275, currency: 'INR', highlight: false },
-        ];
+  const handleWorkspaceSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams({ city, date, type: spaceType });
+    try {
+      sessionStorage.setItem('wv_pending_intent', JSON.stringify({ tab: 'workspace', city, date, spaceType }));
+    } catch {
+      // Ignore storage errors
+    }
+    navigate(`/deskshare/search?${params.toString()}`);
+  };
 
   return (
-    <div className="space-y-16 pb-16">
-      {/* Hero — Reference Neo-Swiss Cream Grid Composition */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <div className="grid items-start gap-10 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-6">
+    <div className="space-y-20 pb-20">
+      {/* SCREEN 01 — HERO BANNER */}
+      <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8 lg:pt-16">
+        <div className="space-y-8">
+          <div className="max-w-4xl space-y-5">
             <div className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-sticky px-3.5 py-1 text-xs font-extrabold text-ink shadow-brutal-sm">
               <Sparkles className="h-3.5 w-3.5" />
-              ONE ACCOUNT · TWO MARKETPLACES
+              MUMBAI · NAVI MUMBAI · PUNE · INR (₹)
             </div>
-
-            <h1 className="font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-6xl">
-              Your Work. Your Space.{' '}
-              <span className="inline-block rounded-xl border-2 border-ink bg-sticky px-2.5 py-0.5 shadow-brutal-sm">
-                Your Next Opportunity.
-              </span>
+            <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-ink sm:text-5xl lg:text-6xl">
+              Where Top Talent Gets Discovered and Modern Teams Share Space.
             </h1>
-
-            <p className="max-w-xl text-base leading-relaxed text-navy-700 sm:text-lg">
-              <strong>Reverse Recruitment</strong> connects you directly with verified hiring teams,
-              while <strong>DeskShare</strong> lets you book quiet, hiring-friendly desks and
-              meeting rooms across India in seconds.
+            <p className="max-w-2xl text-base leading-relaxed text-navy-700 sm:text-lg">
+              One unified ecosystem for reverse recruitment and on-demand workspace booking across
+              Mumbai, Navi Mumbai, and Pune.
             </p>
-
-            <div className="rounded-2xl border-2 border-ink bg-cobalt p-6 text-white shadow-brutal">
-              <p className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Khaali desk dhundo.
-              </p>
-              <p className="mt-1 text-sm font-medium text-blue-100">
-                Find an empty desk or get invited to your next role.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <Link to="/workspaces">
-                  <Button variant="sticky" size="lg">
-                    <Building2 className="h-4 w-4" />
-                    Find a Workspace
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </Link>
-                <Link to="/talent">
-                  <Button variant="outline" size="lg">
-                    <Briefcase className="h-4 w-4" />
-                    Explore Talent
-                  </Button>
-                </Link>
-              </div>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const q = encodeURIComponent(quickQuery.trim());
-                if (quickMode === 'talent') {
-                  navigate(q ? `/talent?search=${q}` : '/talent');
-                } else {
-                  navigate(q ? `/workspaces?city=${q}` : '/workspaces');
-                }
-              }}
-              className="flex flex-col gap-2 rounded-2xl border-2 border-ink bg-cream-50 p-2 shadow-brutal sm:flex-row sm:items-center"
-            >
-              <div className="flex gap-1">
-                <button
-                  type="button"
-                  onClick={() => setQuickMode('spaces')}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-extrabold ${quickMode === 'spaces' ? 'bg-cobalt text-white' : 'text-ink'}`}
-                >
-                  Spaces
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQuickMode('talent')}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-extrabold ${quickMode === 'talent' ? 'bg-sticky text-ink' : 'text-ink'}`}
-                >
-                  Talent
-                </button>
-              </div>
-              <input
-                type="text"
-                value={quickQuery}
-                onChange={(e) => setQuickQuery(e.target.value)}
-                placeholder={quickMode === 'spaces' ? 'Search Mumbai, Pune...' : 'Search React, TypeScript...'}
-                className="flex-1 bg-transparent px-2 py-1.5 text-sm font-medium text-ink focus:outline-none"
-              />
-              <Button type="submit" variant="navy" size="sm">Search</Button>
-            </form>
           </div>
 
-          <div className="space-y-5 lg:col-span-6">
-            {/* Desk Pass Ticket */}
-            <div className="rounded-2xl border-2 border-ink bg-white p-5 shadow-brutal">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                    TODAY&apos;S DESK PASS
-                  </p>
-                  <p className="font-display text-xl font-extrabold text-ink">Kintsugi Design Lab</p>
-                  <p className="text-xs text-slate-600">Bandra West · Mumbai</p>
-                </div>
-                <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-mint px-2.5 py-0.5 text-[11px] font-extrabold text-ink">
-                  <CheckCircle2 className="h-3 w-3" /> CONFIRMED
-                </span>
-              </div>
-              <div className="my-4 border-t-2 border-dashed border-ink/30" />
-              <div className="flex items-center justify-between">
-                <div className="flex gap-6">
-                  <div>
-                    <p className="text-[10px] font-extrabold uppercase text-slate-400">Seat</p>
-                    <p className="font-display text-base font-extrabold text-ink">Desk D-04</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-extrabold uppercase text-slate-400">Pass</p>
-                    <p className="font-display text-base font-extrabold text-ink">10:00 – 18:00</p>
-                  </div>
-                </div>
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-ink bg-cream-50">
-                  <QrCode className="h-7 w-7 text-ink" />
-                </div>
-              </div>
+          {/* Dual Interactive Search Widget */}
+          <div className="rounded-3xl border-2 border-ink bg-white p-5 shadow-brutal sm:p-6">
+            <div className="mb-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setTab('workspace')}
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-4 py-1.5 text-xs font-extrabold transition-all ${
+                  tab === 'workspace'
+                    ? 'bg-cobalt text-white shadow-brutal-sm'
+                    : 'bg-cream-50 text-ink hover:bg-cream-100'
+                }`}
+              >
+                <Building2 className="h-3.5 w-3.5" /> Find a Workspace
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('talent')}
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-4 py-1.5 text-xs font-extrabold transition-all ${
+                  tab === 'talent'
+                    ? 'bg-sticky text-ink shadow-brutal-sm'
+                    : 'bg-cream-50 text-ink hover:bg-cream-100'
+                }`}
+              >
+                <Briefcase className="h-3.5 w-3.5" /> Explore Talent / Get Discovered
+              </button>
             </div>
 
-            {/* Sticky Yellow Offer */}
-            <div className="rounded-2xl border-2 border-ink bg-sticky p-5 shadow-brutal">
-              <p className="font-display text-lg font-extrabold text-ink">
-                Banyan Technologies wants to interview you · ₹9–13 LPA
-              </p>
-              <Link to="/talent" className="mt-2 inline-block text-xs font-extrabold text-ink underline">
-                View offer →
-              </Link>
-            </div>
-
-            {/* Desk Inventory Preview */}
-            <div className="rounded-2xl border-2 border-ink bg-white p-4 shadow-brutal space-y-2">
-              {deskRows.map((row) => (
-                <div key={row.id} className="flex items-center justify-between rounded-xl border border-ink/20 bg-cream-50 px-3 py-2 text-xs">
-                  <span className="font-extrabold text-ink">{row.name}</span>
-                  <span className={`rounded-lg border border-ink px-2 py-0.5 font-extrabold ${row.highlight ? 'bg-sticky' : 'bg-white'}`}>
-                    {row.desks} desks · {formatCurrency(row.price, row.currency)}
-                  </span>
+            {tab === 'workspace' ? (
+              <form onSubmit={handleWorkspaceSearch} className="grid gap-3 md:grid-cols-12">
+                <select
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="rounded-xl border-2 border-ink bg-cream-50 px-3 py-2.5 text-sm font-bold text-ink md:col-span-3"
+                >
+                  <option value="Mumbai">Mumbai (BKC, Lower Parel, Andheri, Powai)</option>
+                  <option value="Navi Mumbai">Navi Mumbai (Vashi, Airoli, Belapur)</option>
+                  <option value="Pune">Pune (Hinjawadi, Kharadi, Baner, KP)</option>
+                </select>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="rounded-xl border-2 border-ink bg-cream-50 px-3 py-2.5 text-sm font-bold text-ink md:col-span-3"
+                />
+                <select
+                  value={spaceType}
+                  onChange={(e) => setSpaceType(e.target.value)}
+                  className="rounded-xl border-2 border-ink bg-cream-50 px-3 py-2.5 text-sm font-bold text-ink md:col-span-3"
+                >
+                  <option value="HOT_DESK">Hot Desk</option>
+                  <option value="DEDICATED_DESK">Dedicated Desk</option>
+                  <option value="PRIVATE_OFFICE">Private Office</option>
+                  <option value="MEETING_ROOM">Meeting Room</option>
+                </select>
+                <Button type="submit" variant="sticky" className="md:col-span-3 h-full">
+                  Search Live Spaces <ArrowRight className="h-4 w-4" />
+                </Button>
+              </form>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-12">
+                <input
+                  type="text"
+                  value={roleQuery}
+                  onChange={(e) => setRoleQuery(e.target.value)}
+                  placeholder="Role or skill (e.g. React, Backend, Product Design)"
+                  className="rounded-xl border-2 border-ink bg-cream-50 px-3 py-2.5 text-sm font-bold text-ink md:col-span-5"
+                />
+                <select
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="rounded-xl border-2 border-ink bg-cream-50 px-3 py-2.5 text-sm font-bold text-ink md:col-span-3"
+                >
+                  <option value="Mumbai">Mumbai</option>
+                  <option value="Navi Mumbai">Navi Mumbai</option>
+                  <option value="Pune">Pune</option>
+                </select>
+                <div className="flex gap-2 md:col-span-4">
+                  <Link to="/register?intent=candidate" className="flex-1">
+                    <Button variant="sticky" className="w-full h-full">Join as Talent</Button>
+                  </Link>
+                  <Link to={`/recruiter/discover?skill=${encodeURIComponent(roleQuery)}`} className="flex-1">
+                    <Button variant="navy" className="w-full h-full">Hire Talent</Button>
+                  </Link>
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Featured Talent */}
-      {candidates.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <Badge>Reverse Recruitment</Badge>
-              <h2 className="mt-2 font-display text-2xl font-extrabold text-ink">Featured Candidates</h2>
-            </div>
-            <Link to="/talent" className="text-xs font-extrabold text-cobalt hover:underline">
-              Explore All Talent →
+      {/* ECOSYSTEM VALUE PROPOSITION GRID */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid gap-6 md:grid-cols-3">
+          {[
+            {
+              title: 'Reverse Recruitment',
+              copy: 'Skip endless job boards. Build one verified profile, set granular privacy controls, and receive direct interview invitations from vetted companies.',
+              icon: Briefcase,
+              tone: 'bg-sticky',
+              cta: { label: 'Explore Talent', to: '/recruiter/discover' },
+            },
+            {
+              title: 'DeskShare On-Demand',
+              copy: 'Book verified desks, private cabins, and boardrooms by the hour or day with instant QR access and real-time floor map selection.',
+              icon: Building2,
+              tone: 'bg-cobalt text-white',
+              cta: { label: 'Browse Workspaces', to: '/deskshare' },
+            },
+            {
+              title: 'Interview-to-Workspace Sync',
+              copy: 'Scheduled for an in-person or remote interview? Automatically discover quiet, high-speed workspaces within 2 km of your interview venue.',
+              icon: CalendarClock,
+              tone: 'bg-white',
+              cta: { label: 'See How It Syncs', to: '/ecosystem/interview-spaces' },
+            },
+          ].map((c) => {
+            const dark = c.tone.includes('text-white');
+            return (
+              <Card key={c.title} className={`flex flex-col justify-between p-6 ${c.tone}`}>
+                <div>
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border-2 border-ink bg-white text-ink shadow-brutal-sm">
+                    <c.icon className="h-5 w-5" />
+                  </div>
+                  <h2 className="mt-4 font-display text-xl font-extrabold">{c.title}</h2>
+                  <p className={`mt-2 text-sm leading-relaxed ${dark ? 'text-blue-100' : 'text-navy-700'}`}>
+                    {c.copy}
+                  </p>
+                </div>
+                <Link to={c.cta.to} className="mt-5 inline-block">
+                  <Button size="sm" variant={dark ? 'sticky' : 'outline'}>
+                    {c.cta.label} →
+                  </Button>
+                </Link>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* FEATURED VERIFIED WORKSPACES (LIVE DB QUERY) */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <Badge variant="cobalt">Live Database Inventory</Badge>
+            <h2 className="mt-2 font-display text-3xl font-extrabold text-ink">
+              Featured Verified Workspaces
+            </h2>
+          </div>
+          <Link to="/deskshare/search">
+            <Button variant="outline" size="sm">View All Spaces →</Button>
+          </Link>
+        </div>
+
+        <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {workspaces.length === 0 ? (
+            <Card className="p-6 md:col-span-3 text-sm text-slate-600">
+              No published workspaces loaded yet. Ensure the backend database is connected and seeded.
+            </Card>
+          ) : (
+            workspaces.map((ws) => (
+              <Card key={ws.id} className="flex flex-col justify-between p-5">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-lg font-extrabold text-ink">{ws.name}</h3>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-600">
+                        <MapPin className="h-3.5 w-3.5" /> {ws.address}, {ws.city}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-lg border-2 border-ink bg-sticky px-2 py-0.5 text-xs font-extrabold text-ink">
+                      {formatCurrency(ws.minPricePerDay || 290, 'INR')}/day
+                    </span>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {(ws.facilities || []).slice(0, 3).map((f) => (
+                      <span
+                        key={f}
+                        className="rounded-full border border-ink/25 bg-cream-50 px-2.5 py-0.5 text-[11px] font-semibold text-ink"
+                      >
+                        {f}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-3 flex items-center gap-1 text-xs font-bold text-ink">
+                    <Star className="h-3.5 w-3.5 text-amber-500" />
+                    {ws.reviewCount > 0 && ws.rating !== null
+                      ? `${ws.rating} (${ws.reviewCount} verified reviews)`
+                      : 'New Listing'}
+                  </p>
+                </div>
+                <Link to={`/deskshare/workspaces/${ws.id}`} className="mt-4 block">
+                  <Button variant="navy" size="sm" className="w-full">
+                    Inspect Floor Map &amp; Book →
+                  </Button>
+                </Link>
+              </Card>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* ENTERPRISE & PROVIDER CALLOUT */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-3xl border-2 border-ink bg-ink p-8 text-white shadow-brutal sm:p-10">
+          <Badge className="bg-sticky text-ink">For Companies &amp; Operators</Badge>
+          <h2 className="mt-3 font-display text-3xl font-extrabold sm:text-4xl">
+            Monetize Idle Office Capacity or Scale Your Hiring.
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm text-slate-300 sm:text-base">
+            Turn unused desks into recurring revenue while discovering pre-vetted professionals in
+            your city.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link to="/register?intent=provider">
+              <Button variant="sticky" size="lg">List Your Workspace</Button>
+            </Link>
+            <Link to="/register?intent=company">
+              <Button variant="outline" size="lg">Register Your Company</Button>
             </Link>
           </div>
-          <div className="mt-5 grid gap-5 md:grid-cols-3">
-            {candidates.map((c) => (
-              <Card key={c.id} className="p-5">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-ink bg-sticky text-xs font-extrabold text-ink">
-                    {getInitials(c.user.fullName)}
-                  </div>
-                  <div>
-                    <p className="font-display text-base font-extrabold text-ink">{c.user.fullName}</p>
-                    <p className="text-xs text-slate-600">{c.headline}</p>
-                  </div>
-                </div>
-                <p className="mt-3 text-xs font-bold text-cobalt">
-                  {formatSalaryRange(c.expectedSalaryMin, c.expectedSalaryMax, c.salaryCurrency)}
-                </p>
-              </Card>
-            ))}
-          </div>
-        </section>
-      )}
+        </div>
+      </section>
     </div>
   );
 }

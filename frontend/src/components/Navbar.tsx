@@ -117,6 +117,7 @@ export function Navbar() {
             <NavLink to="/talent" className={navLinkClass}>Talent</NavLink>
             <NavLink to="/workspaces" className={navLinkClass}>DeskShare</NavLink>
             <NavLink to="/how-it-works" className={navLinkClass}>How It Works</NavLink>
+            <NavLink to="/pricing" className={navLinkClass}>Pricing</NavLink>
             <NavLink to="/ecosystem" className={navLinkClass}>Ecosystem</NavLink>
             {user && (
               <NavLink to="/dashboard" className={navLinkClass}>
