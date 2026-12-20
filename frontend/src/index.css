@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 43% 96%;
+    --foreground: 221 39% 11%;
+    --card: 40 100% 99%;
+    --card-foreground: 221 39% 11%;
+    --primary: 224 76% 48%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 45 100% 62%;
+    --secondary-foreground: 221 39% 11%;
+    --muted: 40 30% 92%;
+    --muted-foreground: 215 19% 35%;
+    --accent: 171 66% 50%;
+    --accent-foreground: 221 39% 11%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 221 39% 11%;
+    --input: 221 39% 11%;
+    --ring: 224 76% 48%;
+    --radius: 0.875rem;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #FAF6EE;
+    background-image:
+      linear-gradient(to right, rgba(16, 24, 40, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(16, 24, 40, 0.045) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: #101828;
+  }
+}
+
+.leaflet-container {
+  z-index: 10;
+  font-family: 'Inter', sans-serif;
+}

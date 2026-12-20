@@ -1,0 +1,890 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CANDIDATE
+  COMPANY
+  PROVIDER
+  ADMIN
+}
+
+enum ProfileVisibility {
+  PUBLIC
+  COMPANIES_ONLY
+  PRIVATE
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  RESCHEDULE_REQUESTED
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum PipelineStage {
+  DISCOVERED
+  SHORTLISTED
+  INVITED
+  ACCEPTED
+  INTERVIEW_SCHEDULED
+  INTERVIEW_COMPLETED
+  SELECTED
+  REJECTED
+}
+
+enum WorkspaceType {
+  HOT_DESK
+  DEDICATED_DESK
+  PRIVATE_OFFICE
+  MEETING_ROOM
+  COWORKING_SPACE
+}
+
+enum BookingStatus {
+  DRAFT
+  HELD
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  COMPLETED
+  CANCELLATION_REQUESTED
+  CANCELLED
+  NO_SHOW
+  DISPUTED
+  REFUNDED
+}
+
+enum RefundStatus {
+  NOT_APPLICABLE
+  ELIGIBLE
+  REQUESTED
+  PROCESSING
+  PARTIALLY_REFUNDED
+  REFUNDED
+  FAILED
+  DISPUTED
+}
+
+enum DeskStatus {
+  AVAILABLE
+  HELD
+  BOOKED
+  OCCUPIED
+  RESERVED
+  MAINTENANCE
+  BLOCKED
+  UNAVAILABLE
+}
+
+enum PaymentStatus {
+  PENDING
+  DEMO
+  PAID
+  CANCELLED
+  REFUNDED
+  FAILED
+}
+
+enum NotificationType {
+  INVITATION
+  BOOKING
+  VERIFICATION
+  REVIEW
+  SYSTEM
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  fullName     String
+  avatarUrl    String?
+  role         UserRole  @default(CANDIDATE)
+  isActive     Boolean   @default(true)
+  isVerified   Boolean   @default(false)
+  notifyEmail  Boolean   @default(true)
+  notifyInApp  Boolean   @default(true)
+  resetToken   String?
+  resetExpires DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  candidateProfile    CandidateProfile?
+  companyMemberships  CompanyMember[]
+  ownedWorkspaces     Workspace[]           @relation("WorkspaceOwner")
+  bookings            Booking[]
+  payments            Payment[]
+  reviews             Review[]
+  notifications       Notification[]
+  sentInvitations     InterviewInvitation[] @relation("InvitationSender")
+  reportsFiled        Report[]              @relation("Reporter")
+  adminActions        AdminAction[]         @relation("AdminActor")
+  messagesSent        Message[]             @relation("MessageSender")
+  savedWorkspaces     SavedWorkspace[]
+  eventsOrganized     Event[]               @relation("EventOrganizer")
+  eventRegistrations  EventRegistration[]
+  bookingHolds        BookingHold[]
+  evidenceUploaded    EvidenceFile[]
+  disputesRaised      Dispute[]
+  providerBlocksOwned ProviderUserBlock[]   @relation("ProviderBlocks")
+  blockedByProviders  ProviderUserBlock[]   @relation("BlockedCustomer")
+
+  @@index([role])
+  @@index([email])
+}
+
+model CandidateProfile {
+  id                String            @id @default(uuid())
+  userId            String            @unique
+  headline          String
+  bio               String
+  coverImageUrl     String?
+  yearsExperience   Int               @default(0)
+  expectedSalaryMin Int?
+  expectedSalaryMax Int?
+  salaryCurrency    String            @default("INR")
+  preferredLocation String
+  remotePreference  String            @default("HYBRID") // REMOTE, HYBRID, ONSITE
+  availability      String            @default("IMMEDIATE")
+  preferredRoles    String[]          @default([])
+  certifications    String[]          @default([])
+  profileCompletion Int               @default(40)
+  resumeUrl         String?
+  portfolioUrl      String?
+  githubUrl         String?
+  linkedinUrl       String?
+  education         Json              @default("[]") // [{ degree, institution, year }]
+  experience        Json              @default("[]") // [{ title, company, duration, summary }]
+  projects          Json              @default("[]") // [{ name, description, url, tech }]
+  visibility        ProfileVisibility @default(PUBLIC)
+  openToWork        Boolean           @default(true)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills        CandidateSkill[]
+  invitations   InterviewInvitation[]
+  shortlistedBy ShortlistedCandidate[]
+  pipelineItems HiringPipeline[]
+  blockedBy     BlockedCompany[]
+
+  @@index([visibility, openToWork])
+  @@index([preferredLocation])
+}
+
+model Skill {
+  id         String           @id @default(uuid())
+  name       String           @unique
+  category   String           @default("Engineering")
+  candidates CandidateSkill[]
+
+  @@index([name])
+}
+
+model CandidateSkill {
+  candidateId String
+  skillId     String
+  level       String  @default("Intermediate") // Beginner, Intermediate, Expert
+  isVerified  Boolean @default(false)
+
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  skill     Skill            @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([candidateId, skillId])
+}
+
+model Company {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  industry    String
+  size        String   @default("11-50")
+  website     String?
+  logoUrl     String?
+  description String
+  location         String
+  workspaceCredits Float    @default(5000)
+  isVerified       Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members     CompanyMember[]
+  jobRoles    JobRole[]
+  invitations InterviewInvitation[]
+  workspaces  Workspace[]
+  shortlists  ShortlistedCandidate[]
+  pipeline    HiringPipeline[]
+  blockedBy   BlockedCompany[]
+  events      Event[]
+
+  @@index([isVerified])
+  @@index([location])
+}
+
+model CompanyMember {
+  id        String   @id @default(uuid())
+  companyId String
+  userId    String
+  title     String   @default("Recruiter")
+  isOwner   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, userId])
+}
+
+model JobRole {
+  id             String   @id @default(uuid())
+  companyId      String
+  title          String
+  department     String   @default("Engineering")
+  description    String
+  location       String
+  workMode       String   @default("HYBRID")
+  salaryMin      Int?
+  salaryMax      Int?
+  salaryCurrency String   @default("INR")
+  requiredSkills String[]
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company     Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invitations InterviewInvitation[]
+
+  @@index([companyId, isActive])
+}
+
+model InterviewInvitation {
+  id             String           @id @default(uuid())
+  companyId      String
+  senderId       String
+  candidateId    String
+  jobRoleId             String?
+  workspaceId           String?
+  roleTitle             String
+  jobDescription        String?
+  employmentType        String           @default("FULL_TIME")
+  salaryRange           String
+  message               String
+  interviewType         String           @default("VIDEO") // VIDEO, ONSITE, PHONE
+  scheduledAt           DateTime?
+  rescheduleRequestedAt DateTime?
+  meetingLink           String?
+  location              String?
+  internalNotes         String?
+  status                InvitationStatus @default(PENDING)
+  candidateNotes String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sender    User             @relation("InvitationSender", fields: [senderId], references: [id], onDelete: Cascade)
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  jobRole   JobRole?         @relation(fields: [jobRoleId], references: [id], onDelete: SetNull)
+  workspace Workspace?       @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  messages  Message[]
+
+  @@index([candidateId, status])
+  @@index([companyId, status])
+}
+
+model Workspace {
+  id          String   @id @default(uuid())
+  ownerId     String
+  companyId   String?
+  name        String
+  description String
+  address     String
+  city        String
+  country     String   @default("USA")
+  latitude    Float
+  longitude   Float
+  photos             String[]
+  facilities         String[] // WiFi, Coffee, Monitor, Meeting Room, Parking, 24/7 Access
+  instantBooking     Boolean  @default(true)
+  openingHours           String   @default("08:00 - 20:00")
+  buildingName           String   @default("Main Tower")
+  sameDayAllowed         Boolean  @default(true)
+  sameDayCutoff          String   @default("17:00")
+  bufferMinutes          Int      @default(15)
+  graceMinutes           Int      @default(10)
+  overtimeRatePerHour    Float    @default(150)
+  fullRefundHoursBefore  Int      @default(24)
+  partialRefundPercent   Int      @default(50)
+  officeContact          String   @default("+91 98200 10001")
+  entryInstructions      String   @default("Present your QR Desk Pass at the reception desk with a valid photo ID.")
+  policyVersion          String   @default("v1.0")
+  rulesJson              Json     @default("{\"idRequired\":true,\"food\":\"Pantry area only\",\"smoking\":\"Strictly prohibited\",\"noise\":\"Quiet focus zone\",\"photography\":\"Own desk evidence only\",\"emergency\":\"Use marked green emergency exit beside Washrooms\"}")
+  minHours               Int      @default(1)
+  maxHours               Int      @default(12)
+  bookingRules           String?
+  cancellationPolicy     String   @default("Free cancellation up to 24 hours before check-in. 50% demo refund inside 24h.")
+  isVerified             Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner       User                  @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  company     Company?              @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  floors      Floor[]
+  listings    WorkspaceListing[]
+  desks       Desk[]
+  holds       BookingHold[]
+  reviews     Review[]
+  invitations InterviewInvitation[]
+  savedBy     SavedWorkspace[]
+  events      Event[]
+
+  @@index([city, isActive])
+  @@index([isVerified])
+}
+
+model WorkspaceListing {
+  id           String        @id @default(uuid())
+  workspaceId  String
+  title        String
+  type         WorkspaceType @default(HOT_DESK)
+  description  String
+  capacity     Int           @default(1)
+  pricePerHour Float
+  pricePerDay  Float
+  currency     String        @default("INR")
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  workspace    Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  availability DeskAvailability[]
+  bookings     Booking[]
+
+  @@index([workspaceId, isActive])
+  @@index([type])
+}
+
+model DeskAvailability {
+  id             String   @id @default(uuid())
+  listingId      String
+  date           DateTime @db.Date
+  startTime      String   // "09:00"
+  endTime        String   // "18:00"
+  availableSlots Int      @default(1)
+  isBlocked      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  listing WorkspaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, date, startTime, endTime])
+  @@index([listingId, date])
+}
+
+model Booking {
+  id         String        @id @default(uuid())
+  userId     String
+  listingId  String
+  bookingRef      String?       @unique
+  checkInCode     String?
+  accessRevoked   Boolean       @default(false)
+  checkedInAt     DateTime?
+  checkedOutAt    DateTime?
+  overtimeMinutes Int           @default(0)
+  lateFeeAmount   Float         @default(0)
+  refundStatus    RefundStatus  @default(NOT_APPLICABLE)
+  refundAmount    Float         @default(0)
+  cancelReason    String?
+  cancelledBy     String?
+  termsVersion    String        @default("v1.0")
+  termsAcceptedAt DateTime?
+  extendedCount   Int           @default(0)
+  deskId          String?
+  deskLabel       String?
+  buildingName    String?
+  floorName       String?
+  zoneName        String?
+  bookingDate     DateTime      @db.Date
+  startTime       String
+  endTime         String
+  seats           Int           @default(1)
+  totalPrice      Float
+  discountAmount  Float         @default(0)
+  couponCode      String?
+  platformFee     Float         @default(0)
+  taxAmount       Float         @default(0)
+  currency        String        @default("INR")
+  status          BookingStatus @default(CONFIRMED)
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing       WorkspaceListing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  desk          Desk?                  @relation(fields: [deskId], references: [id], onDelete: SetNull)
+  payment       Payment?
+  statusHistory BookingStatusHistory[]
+  accessEvents  AccessEvent[]
+  evidence      EvidenceFile[]
+  disputes      Dispute[]
+
+  @@index([userId, status])
+  @@index([listingId, bookingDate])
+}
+
+model Payment {
+  id          String        @id @default(uuid())
+  bookingId   String        @unique
+  userId      String
+  amount      Float
+  currency    String        @default("INR")
+  provider    String        @default("DEMO_CARD") // Ready for STRIPE / RAZORPAY
+  providerRef String?
+  status      PaymentStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id          String   @id @default(uuid())
+  workspaceId String
+  userId      String
+  rating           Int      // 1-5
+  comment          String
+  providerResponse String?
+  isFlagged        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType @default(SYSTEM)
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model ShortlistedCandidate {
+  id          String   @id @default(uuid())
+  companyId   String
+  candidateId String
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, candidateId])
+  @@index([companyId])
+}
+
+model HiringPipeline {
+  id          String        @id @default(uuid())
+  companyId   String
+  candidateId String
+  stage       PipelineStage @default(DISCOVERED)
+  notes       String?
+  activityLog Json          @default("[]") // [{ stage, note, at }]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, candidateId])
+  @@index([companyId, stage])
+}
+
+model BlockedCompany {
+  id          String   @id @default(uuid())
+  candidateId String
+  companyId   String
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([candidateId, companyId])
+}
+
+model Report {
+  id          String   @id @default(uuid())
+  reporterId  String
+  targetType  String   // REVIEW, WORKSPACE, USER, INVITATION
+  targetId    String
+  reason      String
+  status      String   @default("OPEN") // OPEN, RESOLVED, DISMISSED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  reporter User @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+model AdminAction {
+  id         String   @id @default(uuid())
+  adminId    String
+  action     String
+  targetType String
+  targetId   String
+  details    String?
+  createdAt  DateTime @default(now())
+
+  admin User @relation("AdminActor", fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+}
+
+model PlatformSetting {
+  id                 String   @id @default("default")
+  bookingFeePercent  Float    @default(5)
+  taxPercent         Float    @default(0)
+  supportEmail       String   @default("support@workverse.io")
+  updatedAt          DateTime @updatedAt
+}
+
+model Message {
+  id           String   @id @default(uuid())
+  invitationId String
+  senderId     String
+  body         String
+  createdAt    DateTime @default(now())
+
+  invitation InterviewInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  sender     User                @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([invitationId, createdAt])
+}
+
+model SavedWorkspace {
+  id          String   @id @default(uuid())
+  userId      String
+  workspaceId String
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+}
+
+model Coupon {
+  id              String    @id @default(uuid())
+  code            String    @unique
+  discountPercent Int       @default(10)
+  maxUses         Int       @default(100)
+  usedCount       Int       @default(0)
+  isActive        Boolean   @default(true)
+  expiresAt       DateTime?
+  createdAt       DateTime  @default(now())
+}
+
+model Floor {
+  id          String   @id @default(uuid())
+  workspaceId String
+  number      Int      @default(1)
+  name        String   // e.g. "3rd Floor — West Wing"
+  layoutJson  Json     @default("{}") // zones, landmarks (entrance, exit, reception, meetingRoom, washroom, pantry, emergencyExit)
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  desks     Desk[]
+
+  @@unique([workspaceId, number])
+}
+
+model Desk {
+  id           String     @id @default(uuid())
+  workspaceId  String
+  floorId      String?
+  code         String     // e.g. "Desk 01", "Cabin A"
+  zone         String     @default("Main Floor")
+  seatType     String     @default("Hot Desk")
+  pricePerDay  Float      @default(290)
+  status       DeskStatus @default(AVAILABLE)
+  hasMonitor   Boolean    @default(false)
+  hasPower     Boolean    @default(true)
+  accessible   Boolean    @default(true)
+  restrictions String?
+  posX         Int        @default(0)
+  posY         Int        @default(0)
+  amenities    String[]   @default([])
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  floor     Floor?         @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  bookings  Booking[]
+  holds     BookingHold[]
+  evidence  EvidenceFile[]
+
+  @@unique([workspaceId, code])
+  @@index([workspaceId, status])
+}
+
+model BookingHold {
+  id          String   @id @default(uuid())
+  userId      String
+  workspaceId String
+  deskId      String
+  bookingDate DateTime @db.Date
+  startTime   String
+  endTime     String
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  desk      Desk      @relation(fields: [deskId], references: [id], onDelete: Cascade)
+
+  @@index([deskId, bookingDate, expiresAt])
+  @@index([userId, expiresAt])
+}
+
+model BookingStatusHistory {
+  id         String   @id @default(uuid())
+  bookingId  String
+  fromStatus String
+  toStatus   String
+  actorId    String
+  actorRole  String
+  note       String?
+  createdAt  DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, createdAt])
+}
+
+model AccessEvent {
+  id           String   @id @default(uuid())
+  bookingId    String
+  eventType    String   // ENTRY, EXIT, DENIED
+  reason       String?
+  verifiedById String?
+  createdAt    DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, createdAt])
+}
+
+model EvidenceFile {
+  id        String   @id @default(uuid())
+  bookingId String
+  userId    String
+  deskId    String?
+  role      String   // CUSTOMER, PROVIDER
+  phase     String   // BEFORE, AFTER, INSPECTION
+  category  String   @default("CONDITION") // CONDITION, DAMAGE, CLEANLINESS, EQUIPMENT
+  fileUrl   String
+  comment   String?
+  createdAt DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  desk    Desk?   @relation(fields: [deskId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId, phase])
+}
+
+model Dispute {
+  id               String   @id @default(uuid())
+  bookingId        String
+  raisedById       String
+  reason           String   // LATE_FEE, CONDITION, CANCELLATION, ACCESS_DENIED, REFUND, WRONG_DESK
+  description      String
+  status           String   @default("OPEN") // OPEN, PROVIDER_RESPONDED, RESOLVED, DISMISSED
+  providerResponse String?
+  resolution       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  booking  Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  raisedBy User    @relation(fields: [raisedById], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, status])
+}
+
+model ProviderUserBlock {
+  id          String    @id @default(uuid())
+  providerId  String
+  userId      String
+  reason      String
+  details     String?
+  isPermanent Boolean   @default(false)
+  expiresAt   DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  provider User @relation("ProviderBlocks", fields: [providerId], references: [id], onDelete: Cascade)
+  user     User @relation("BlockedCustomer", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, userId])
+  @@index([providerId, isActive])
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  organizerId String
+  companyId   String?
+  workspaceId String?
+  title       String
+  description String
+  category    String   @default("Networking") // Hiring Drive, Workshop, Networking
+  city        String
+  venue       String
+  eventDate   DateTime
+  capacity    Int      @default(40)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  organizer     User                @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Cascade)
+  company       Company?            @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  workspace     Workspace?          @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  registrations EventRegistration[]
+
+  @@index([city, eventDate])
+}
+
+model EventRegistration {
+  id        String   @id @default(uuid())
+  eventId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+}
+
+// ==========================================
+// MODULE 1 — PUBLIC WEBSITE MODELS
+// ==========================================
+
+enum EnquiryCategory {
+  GENERAL
+  EMPLOYER
+  WORKSPACE_PROVIDER
+  PARTNERSHIP
+  SUPPORT
+}
+
+enum PricingAudience {
+  CANDIDATE
+  EMPLOYER
+  PROVIDER
+}
+
+model PublicContent {
+  id          String   @id @default(uuid())
+  pageSlug    String
+  sectionKey  String
+  title       String
+  subtitle    String?
+  body        String?
+  contentData Json?
+  status      String   @default("PUBLISHED")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([pageSlug, sectionKey])
+  @@index([pageSlug, status])
+}
+
+model PricingPlan {
+  id            String          @id @default(uuid())
+  audienceType  PricingAudience
+  name          String
+  description   String
+  price         Float?          // Null = "To Be Announced / Configurable"
+  billingPeriod String          @default("TBD")
+  currency      String          @default("INR")
+  isPublished   Boolean         @default(true)
+  isAvailable   Boolean         @default(false)
+  badgeLabel    String?
+  displayOrder  Int             @default(0)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  features PricingFeature[]
+
+  @@unique([audienceType, name])
+  @@index([audienceType, isPublished, displayOrder])
+}
+
+model PricingFeature {
+  id                 String   @id @default(uuid())
+  planId             String
+  featureName        String
+  description        String?
+  availabilityStatus String   @default("PLANNED") // AVAILABLE | PLANNED | CONFIGURABLE
+  displayOrder       Int      @default(0)
+
+  plan PricingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, displayOrder])
+}
+
+model PublicEnquiry {
+  id        String          @id @default(uuid())
+  name      String
+  email     String
+  mobile    String?
+  category  EnquiryCategory @default(GENERAL)
+  message   String
+  consentAt DateTime
+  status    String          @default("NEW")
+  createdAt DateTime        @default(now())
+
+  @@index([status, createdAt])
+  @@index([email])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  status    String   @default("SUBSCRIBED")
+  consentAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model PublicAnalyticsEvent {
+  id                String   @id @default(uuid())
+  eventType         String
+  pagePath          String
+  sessionIdentifier String?
+  metadata          Json?
+  createdAt         DateTime @default(now())
+
+  @@index([eventType, createdAt])
+  @@index([pagePath])
+}

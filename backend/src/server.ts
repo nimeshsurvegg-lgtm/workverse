@@ -1,0 +1,70 @@
+import 'dotenv/config';
+import path from 'path';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import { rateLimit } from 'express-rate-limit';
+
+import authRoutes from './routes/auth.routes';
+import recruitmentRoutes from './routes/recruitment.routes';
+import deskshareRoutes from './routes/deskshare.routes';
+import dashboardRoutes from './routes/dashboard.routes';
+import adminRoutes from './routes/admin.routes';
+import ecosystemRoutes from './routes/ecosystem.routes';
+import operationsRoutes from './routes/operations.routes';
+import publicRoutes from './routes/public.routes';
+import { errorHandler } from './middleware/errorHandler';
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+    credentials: true,
+  })
+);
+app.use(morgan('dev'));
+app.use(express.json({ limit: '5mb' }));
+app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many authentication attempts, please try again later.' },
+});
+
+app.use('/api', apiLimiter);
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', service: 'WORKVERSE API', timestamp: new Date().toISOString() });
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/recruitment', recruitmentRoutes);
+app.use('/api/deskshare', deskshareRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/ecosystem', ecosystemRoutes);
+app.use('/api/ops', operationsRoutes);
+app.use('/api/v1/public', publicRoutes);
+
+app.use(errorHandler);
+
+app.listen(PORT, () => {
+  console.log(`WORKVERSE API running on http://localhost:${PORT}`);
+});
