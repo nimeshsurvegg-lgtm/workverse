@@ -13,8 +13,8 @@ import dashboardRoutes from './routes/dashboard.routes';
 import adminRoutes from './routes/admin.routes';
 import ecosystemRoutes from './routes/ecosystem.routes';
 import operationsRoutes from './routes/operations.routes';
-import publicRoutes from './routes/public.routes';
 import { errorHandler } from './middleware/errorHandler';
+import { prisma } from './utils/prisma';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -61,8 +61,21 @@ app.use('/api', apiLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'WORKVERSE API', timestamp: new Date().toISOString() });
+app.get('/api/health', async (_req, res) => {
+  let database: 'connected' | 'unreachable' = 'unreachable';
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    database = 'connected';
+  } catch {
+    database = 'unreachable';
+  }
+  res.json({
+    status: 'ok',
+    service: 'WORKVERSE API',
+    database,
+    environment: process.env.VERCEL ? 'vercel' : process.env.NODE_ENV || 'development',
+    timestamp: new Date().toISOString(),
+  });
 });
 
 app.use('/api/auth', authRoutes);
@@ -72,7 +85,6 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/ecosystem', ecosystemRoutes);
 app.use('/api/ops', operationsRoutes);
-app.use('/api/v1/public', publicRoutes);
 
 app.use(errorHandler);
 

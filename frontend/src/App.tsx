@@ -16,7 +16,6 @@ import {
   ContactPage,
 } from '@/pages/LegalPages';
 import { AboutPage, HowItWorksPage, HelpCentrePage } from '@/pages/InfoPages';
-import { PricingPage } from '@/pages/PricingPage';
 import { EcosystemPage } from '@/pages/EcosystemPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { SettingsPage } from '@/pages/SettingsPage';
@@ -43,7 +42,6 @@ export function App() {
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
-            <Route path="/pricing" element={<PricingPage />} />
             <Route path="/help" element={<HelpCentrePage />} />
             <Route path="/ecosystem" element={<EcosystemPage />} />
             <Route path="/onboarding" element={<OnboardingPage />} />

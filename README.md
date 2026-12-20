@@ -79,6 +79,29 @@ npm run dev
 ```
 The web app runs on `http://localhost:5173`.
 
+## Deploy Prototype on Vercel (Multi-Service + PostgreSQL)
+
+This repository includes a root `vercel.json` configured for both `frontend` (Vite) and `backend` (Express) under one domain (`/api/*` and `/uploads/*` route to `backend`; everything else routes to `frontend`).
+
+1. **Create a hosted PostgreSQL database** (free tier works):
+   - **Neon** (recommended via Vercel Storage Marketplace) or **Supabase**.
+   - Copy its `DATABASE_URL` connection string.
+2. **Import this repo into Vercel** and add environment variables in **Project Settings → Environment Variables**:
+   - `DATABASE_URL` — your hosted Postgres connection string
+   - `JWT_SECRET` — any strong random string (e.g. 64 chars)
+   - `CORS_ORIGIN` — optional (comma-separated allowed origins; same-origin works automatically)
+3. **Push schema & seed demo data** (once, from your terminal using the hosted `DATABASE_URL`):
+   ```bash
+   cd backend
+   $env:DATABASE_URL="postgresql://..."   # PowerShell
+   npx prisma db push
+   npm run prisma:seed
+   ```
+4. **Verify deployment:** Visit `https://<your-project>.vercel.app/api/health` — it should return `"database": "connected"`.
+
+> **Demo Accounts (password: `Password123!`):**
+> `alex@workverse.io` (Candidate, Mumbai), `priya.demo@workverse.io` (Candidate, Pune), `host@kintsugilab.io` (Provider, Mumbai), `host@workbenchpune.io` (Provider, Pune), `recruiter@banyantech.io` (Company, Mumbai), `admin@workverse.io` (Admin).
+
 ## Demo Accounts (after running `npm run prisma:seed`)
 All demo accounts use password: `Password123!`
 
