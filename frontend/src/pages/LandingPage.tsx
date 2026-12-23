@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Briefcase,
   Building2,
+  CheckCircle2,
+  Lock,
   MapPin,
+  QrCode,
+  ShieldCheck,
   Sparkles,
   Star,
-  CalendarClock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -28,13 +31,8 @@ interface FeaturedWorkspace {
 }
 
 export function LandingPage() {
-  const navigate = useNavigate();
-  const [tab, setTab] = useState<'workspace' | 'talent'>('workspace');
-  const [city, setCity] = useState('Mumbai');
-  const [date, setDate] = useState(new Date(Date.now() + 86400000).toISOString().split('T')[0]);
-  const [spaceType, setSpaceType] = useState('HOT_DESK');
-  const [roleQuery, setRoleQuery] = useState('');
   const [workspaces, setWorkspaces] = useState<FeaturedWorkspace[]>([]);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   useEffect(() => {
     apiRequest<{ workspaces: FeaturedWorkspace[] }>('/public/workspaces/featured')
@@ -42,193 +40,133 @@ export function LandingPage() {
       .catch(() => {});
   }, []);
 
-  const handleWorkspaceSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const params = new URLSearchParams({ city, date, type: spaceType });
-    try {
-      sessionStorage.setItem('wv_pending_intent', JSON.stringify({ tab: 'workspace', city, date, spaceType }));
-    } catch {
-      // Ignore storage errors
-    }
-    navigate(`/deskshare/search?${params.toString()}`);
-  };
+  const previewFaqs = [
+    { q: 'Is candidate registration free?', a: 'Yes. Essential profile setup, visibility controls, opportunity discovery, and interview responses stay ₹0 forever.' },
+    { q: 'Do I need separate accounts for Recruitment and DeskShare?', a: 'No. One WORKVERSE account covers both marketplaces while keeping recruitment privacy strictly separated from workspace bookings.' },
+    { q: 'Are payments live right now?', a: 'No. In prototype/demo mode, DeskShare payments and refunds are simulated and clearly labelled DEMO — no live card charges occur.' },
+    { q: 'Which cities are currently active?', a: 'Phase 1 is focused on Mumbai, Navi Mumbai, and Pune.' },
+  ];
 
   return (
     <div className="space-y-20 pb-20">
-      {/* SCREEN 01 — HERO BANNER */}
+      {/* HERO */}
       <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8 lg:pt-16">
-        <div className="space-y-8">
-          <div className="max-w-4xl space-y-5">
+        <div className="grid items-center gap-10 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-sticky px-3.5 py-1 text-xs font-extrabold text-ink shadow-brutal-sm">
               <Sparkles className="h-3.5 w-3.5" />
-              MUMBAI · NAVI MUMBAI · PUNE · INR (₹)
+              Kaam bhi set. Desk bhi set. · Phase 1: Mumbai · Navi Mumbai · Pune
             </div>
-            <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-ink sm:text-5xl lg:text-6xl">
-              Where Top Talent Gets Discovered and Modern Teams Share Space.
+            <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-ink sm:text-5xl lg:text-[54px]">
+              Get Discovered for Work.{' '}
+              <span className="inline-block rounded-xl border-2 border-ink bg-sticky px-2.5 py-0.5 shadow-brutal-sm">
+                Book a Desk
+              </span>{' '}
+              When You Need One.
             </h1>
-            <p className="max-w-2xl text-base leading-relaxed text-navy-700 sm:text-lg">
-              One unified ecosystem for reverse recruitment and on-demand workspace booking across
-              Mumbai, Navi Mumbai, and Pune.
+            <p className="max-w-xl text-base leading-relaxed text-navy-700 sm:text-lg">
+              One platform uniting <strong>Reverse Recruitment</strong> and{' '}
+              <strong>DeskShare</strong> across Mumbai, Navi Mumbai, and Pune. Build one verified
+              profile for interview invites, or pick a specific desk on a real floor map.
             </p>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/register">
+                <Button variant="sticky" size="lg">
+                  Create Free Account <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+              <Link to="/how-it-works">
+                <Button variant="outline" size="lg">See How It Works</Button>
+              </Link>
+            </div>
           </div>
 
-          {/* Dual Interactive Search Widget */}
-          <div className="rounded-3xl border-2 border-ink bg-white p-5 shadow-brutal sm:p-6">
-            <div className="mb-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setTab('workspace')}
-                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-4 py-1.5 text-xs font-extrabold transition-all ${
-                  tab === 'workspace'
-                    ? 'bg-cobalt text-white shadow-brutal-sm'
-                    : 'bg-cream-50 text-ink hover:bg-cream-100'
-                }`}
-              >
-                <Building2 className="h-3.5 w-3.5" /> Find a Workspace
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('talent')}
-                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-4 py-1.5 text-xs font-extrabold transition-all ${
-                  tab === 'talent'
-                    ? 'bg-sticky text-ink shadow-brutal-sm'
-                    : 'bg-cream-50 text-ink hover:bg-cream-100'
-                }`}
-              >
-                <Briefcase className="h-3.5 w-3.5" /> Explore Talent / Get Discovered
-              </button>
+          {/* Preview Ticket Composition */}
+          <div className="space-y-4 lg:col-span-6">
+            <div className="rounded-2xl border-2 border-ink bg-sticky p-5 shadow-brutal">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-ink/70">
+                Reverse Recruitment · Illustrative Preview
+              </p>
+              <p className="mt-1 font-display text-lg font-extrabold text-ink">
+                Verified team invites you to interview · ₹9–13 LPA
+              </p>
+              <p className="mt-1 text-xs font-bold text-ink">
+                Accept, decline, or request another slot — no spam applies.
+              </p>
             </div>
-
-            {tab === 'workspace' ? (
-              <form onSubmit={handleWorkspaceSearch} className="grid gap-3 md:grid-cols-12">
-                <select
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="rounded-xl border-2 border-ink bg-cream-50 px-3 py-2.5 text-sm font-bold text-ink md:col-span-3"
-                >
-                  <option value="Mumbai">Mumbai (BKC, Lower Parel, Andheri, Powai)</option>
-                  <option value="Navi Mumbai">Navi Mumbai (Vashi, Airoli, Belapur)</option>
-                  <option value="Pune">Pune (Hinjawadi, Kharadi, Baner, KP)</option>
-                </select>
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="rounded-xl border-2 border-ink bg-cream-50 px-3 py-2.5 text-sm font-bold text-ink md:col-span-3"
-                />
-                <select
-                  value={spaceType}
-                  onChange={(e) => setSpaceType(e.target.value)}
-                  className="rounded-xl border-2 border-ink bg-cream-50 px-3 py-2.5 text-sm font-bold text-ink md:col-span-3"
-                >
-                  <option value="HOT_DESK">Hot Desk</option>
-                  <option value="DEDICATED_DESK">Dedicated Desk</option>
-                  <option value="PRIVATE_OFFICE">Private Office</option>
-                  <option value="MEETING_ROOM">Meeting Room</option>
-                </select>
-                <Button type="submit" variant="sticky" className="md:col-span-3 h-full">
-                  Search Live Spaces <ArrowRight className="h-4 w-4" />
-                </Button>
-              </form>
-            ) : (
-              <div className="grid gap-3 md:grid-cols-12">
-                <input
-                  type="text"
-                  value={roleQuery}
-                  onChange={(e) => setRoleQuery(e.target.value)}
-                  placeholder="Role or skill (e.g. React, Backend, Product Design)"
-                  className="rounded-xl border-2 border-ink bg-cream-50 px-3 py-2.5 text-sm font-bold text-ink md:col-span-5"
-                />
-                <select
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="rounded-xl border-2 border-ink bg-cream-50 px-3 py-2.5 text-sm font-bold text-ink md:col-span-3"
-                >
-                  <option value="Mumbai">Mumbai</option>
-                  <option value="Navi Mumbai">Navi Mumbai</option>
-                  <option value="Pune">Pune</option>
-                </select>
-                <div className="flex gap-2 md:col-span-4">
-                  <Link to="/register?intent=candidate" className="flex-1">
-                    <Button variant="sticky" className="w-full h-full">Join as Talent</Button>
-                  </Link>
-                  <Link to={`/recruiter/discover?skill=${encodeURIComponent(roleQuery)}`} className="flex-1">
-                    <Button variant="navy" className="w-full h-full">Hire Talent</Button>
-                  </Link>
+            <div className="rounded-2xl border-2 border-ink bg-white p-5 shadow-brutal">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                    DeskShare Pass · Illustrative Preview
+                  </p>
+                  <p className="font-display text-xl font-extrabold text-ink">Desk D-04 · 3rd Floor</p>
+                  <p className="text-xs text-slate-600">Mumbai · 10:00 – 18:00 IST</p>
+                </div>
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-cream-50">
+                  <QrCode className="h-6 w-6 text-ink" />
                 </div>
               </div>
-            )}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ECOSYSTEM VALUE PROPOSITION GRID */}
+      {/* DUAL MARKETPLACE ENTRY POINTS */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-6 md:grid-cols-3">
-          {[
-            {
-              title: 'Reverse Recruitment',
-              copy: 'Skip endless job boards. Build one verified profile, set granular privacy controls, and receive direct interview invitations from vetted companies.',
-              icon: Briefcase,
-              tone: 'bg-sticky',
-              cta: { label: 'Explore Talent', to: '/recruiter/discover' },
-            },
-            {
-              title: 'DeskShare On-Demand',
-              copy: 'Book verified desks, private cabins, and boardrooms by the hour or day with instant QR access and real-time floor map selection.',
-              icon: Building2,
-              tone: 'bg-cobalt text-white',
-              cta: { label: 'Browse Workspaces', to: '/deskshare' },
-            },
-            {
-              title: 'Interview-to-Workspace Sync',
-              copy: 'Scheduled for an in-person or remote interview? Automatically discover quiet, high-speed workspaces within 2 km of your interview venue.',
-              icon: CalendarClock,
-              tone: 'bg-white',
-              cta: { label: 'See How It Syncs', to: '/ecosystem/interview-spaces' },
-            },
-          ].map((c) => {
-            const dark = c.tone.includes('text-white');
-            return (
-              <Card key={c.title} className={`flex flex-col justify-between p-6 ${c.tone}`}>
-                <div>
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border-2 border-ink bg-white text-ink shadow-brutal-sm">
-                    <c.icon className="h-5 w-5" />
-                  </div>
-                  <h2 className="mt-4 font-display text-xl font-extrabold">{c.title}</h2>
-                  <p className={`mt-2 text-sm leading-relaxed ${dark ? 'text-blue-100' : 'text-navy-700'}`}>
-                    {c.copy}
-                  </p>
-                </div>
-                <Link to={c.cta.to} className="mt-5 inline-block">
-                  <Button size="sm" variant={dark ? 'sticky' : 'outline'}>
-                    {c.cta.label} →
-                  </Button>
-                </Link>
-              </Card>
-            );
-          })}
+        <h2 className="font-display text-3xl font-extrabold text-ink">
+          Two Marketplaces. Equal Priority.
+        </h2>
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <Card className="flex flex-col justify-between bg-sticky p-7">
+            <div>
+              <Briefcase className="h-7 w-7 text-ink" />
+              <h3 className="mt-3 font-display text-2xl font-extrabold text-ink">
+                Discover Opportunities
+              </h3>
+              <p className="mt-2 text-sm text-ink">
+                Build your profile once, set expected CTC (₹ LPA) and visibility controls
+                (`Public`, `Companies Only`, or `Private`), and let verified companies invite you.
+              </p>
+            </div>
+            <Link to="/register?intent=candidate" className="mt-5 inline-block">
+              <Button variant="navy" size="sm">Build Your Profile →</Button>
+            </Link>
+          </Card>
+
+          <Card className="flex flex-col justify-between bg-cobalt p-7 text-white">
+            <div>
+              <Building2 className="h-7 w-7 text-sticky" />
+              <h3 className="mt-3 font-display text-2xl font-extrabold">Discover Workspaces</h3>
+              <p className="mt-2 text-sm text-blue-100">
+                Search hot desks, cabins, and meeting rooms by city, date, time, and real floor
+                maps with server-validated availability and transparent INR pricing.
+              </p>
+            </div>
+            <Link to="/workspaces" className="mt-5 inline-block">
+              <Button variant="sticky" size="sm">Browse Workspaces →</Button>
+            </Link>
+          </Card>
         </div>
       </section>
 
-      {/* FEATURED VERIFIED WORKSPACES (LIVE DB QUERY) */}
+      {/* LIVE WORKSPACES PREVIEW */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <Badge variant="cobalt">Live Database Inventory</Badge>
+            <Badge variant="cobalt">Live DB Preview · Phase 1 Cities</Badge>
             <h2 className="mt-2 font-display text-3xl font-extrabold text-ink">
-              Featured Verified Workspaces
+              Available Workspaces
             </h2>
           </div>
-          <Link to="/deskshare/search">
-            <Button variant="outline" size="sm">View All Spaces →</Button>
+          <Link to="/workspaces">
+            <Button variant="outline" size="sm">View All Workspaces →</Button>
           </Link>
         </div>
-
         <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {workspaces.length === 0 ? (
-            <Card className="p-6 md:col-span-3 text-sm text-slate-600">
-              No published workspaces loaded yet. Ensure the backend database is connected and seeded.
+            <Card className="p-6 text-sm text-slate-600 md:col-span-3">
+              No published workspaces loaded yet.
             </Card>
           ) : (
             workspaces.map((ws) => (
@@ -245,16 +183,6 @@ export function LandingPage() {
                       {formatCurrency(ws.minPricePerDay || 290, 'INR')}/day
                     </span>
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {(ws.facilities || []).slice(0, 3).map((f) => (
-                      <span
-                        key={f}
-                        className="rounded-full border border-ink/25 bg-cream-50 px-2.5 py-0.5 text-[11px] font-semibold text-ink"
-                      >
-                        {f}
-                      </span>
-                    ))}
-                  </div>
                   <p className="mt-3 flex items-center gap-1 text-xs font-bold text-ink">
                     <Star className="h-3.5 w-3.5 text-amber-500" />
                     {ws.reviewCount > 0 && ws.rating !== null
@@ -262,9 +190,9 @@ export function LandingPage() {
                       : 'New Listing'}
                   </p>
                 </div>
-                <Link to={`/deskshare/workspaces/${ws.id}`} className="mt-4 block">
+                <Link to={`/workspaces/${ws.id}`} className="mt-4 block">
                   <Button variant="navy" size="sm" className="w-full">
-                    Inspect Floor Map &amp; Book →
+                    Check Floor Map &amp; Book →
                   </Button>
                 </Link>
               </Card>
@@ -273,24 +201,90 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ENTERPRISE & PROVIDER CALLOUT */}
+      {/* TRUST & SAFETY */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border-2 border-ink bg-ink p-8 text-white shadow-brutal sm:p-10">
-          <Badge className="bg-sticky text-ink">For Companies &amp; Operators</Badge>
-          <h2 className="mt-3 font-display text-3xl font-extrabold sm:text-4xl">
-            Monetize Idle Office Capacity or Scale Your Hiring.
+        <h2 className="font-display text-3xl font-extrabold text-ink">
+          Clear Rules Before Every Action
+        </h2>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { icon: ShieldCheck, title: 'No Double Bookings', desc: 'Serializable server-side overlap & buffer checks on every reservation.' },
+            { icon: Lock, title: 'Strict Privacy Split', desc: 'Recruiters never see DeskShare bookings; hosts never see resumes or salaries.' },
+            { icon: CheckCircle2, title: 'Company Verification', desc: 'COMPANIES_ONLY candidate profiles are restricted to verified members.' },
+            { icon: QrCode, title: 'Access & Evidence', desc: 'Entry/exit check-in codes, grace period tracking & condition evidence.' },
+          ].map((item) => (
+            <Card key={item.title} className="p-5">
+              <item.icon className="h-5 w-5 text-cobalt" />
+              <h3 className="mt-3 font-display text-base font-extrabold text-ink">{item.title}</h3>
+              <p className="mt-1 text-xs text-navy-700">{item.desc}</p>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* PRICING PREVIEW */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <Badge>Proposed Launch Pricing (Excl. 18% GST)</Badge>
+            <h2 className="mt-2 font-display text-3xl font-extrabold text-ink">
+              Simple Launch Pricing (INR)
+            </h2>
+          </div>
+          <Link to="/pricing">
+            <Button variant="outline" size="sm">Compare All Plans →</Button>
+          </Link>
+        </div>
+        <div className="mt-5 grid gap-5 md:grid-cols-3">
+          {[
+            { name: 'Candidate Core', price: '₹0', sub: 'Free forever · full privacy controls' },
+            { name: 'Recruiter Starter', price: '₹1,999/mo', sub: '+ 18% GST · 3 roles · 30 invites/mo' },
+            { name: 'Provider Commission', price: '10%', sub: '₹0 upfront · ₹0 customer booking fee' },
+          ].map((p) => (
+            <Card key={p.name} className="p-6">
+              <p className="font-display text-lg font-extrabold text-ink">{p.name}</p>
+              <p className="mt-1 font-display text-3xl font-extrabold text-cobalt">{p.price}</p>
+              <p className="mt-1 text-xs font-semibold text-slate-600">{p.sub}</p>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* FAQ PREVIEW */}
+      <section className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <h2 className="font-display text-2xl font-extrabold text-ink">Straight Answers</h2>
+        <div className="mt-4 space-y-2">
+          {previewFaqs.map((f, idx) => (
+            <div key={f.q} className="rounded-xl border-2 border-ink bg-white">
+              <button
+                type="button"
+                onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
+                className="flex w-full items-center justify-between p-4 text-left text-sm font-bold text-ink"
+              >
+                {f.q}
+                <span>{openFaq === idx ? '−' : '+'}</span>
+              </button>
+              {openFaq === idx && (
+                <p className="border-t border-ink/15 px-4 py-3 text-sm text-navy-700">{f.a}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* FINAL CTA */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-3xl border-2 border-ink bg-sticky p-10 text-center shadow-brutal">
+          <h2 className="font-display text-3xl font-extrabold text-ink sm:text-4xl">
+            Start With One Account
           </h2>
-          <p className="mt-2 max-w-2xl text-sm text-slate-300 sm:text-base">
-            Turn unused desks into recurring revenue while discovering pre-vetted professionals in
-            your city.
+          <p className="mx-auto mt-2 max-w-2xl text-sm text-ink sm:text-base">
+            Whether you&apos;re looking for your next interview, hiring your next engineer, or
+            booking a quiet desk in Mumbai, Navi Mumbai, or Pune — start in one place.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/register?intent=provider">
-              <Button variant="sticky" size="lg">List Your Workspace</Button>
-            </Link>
-            <Link to="/register?intent=company">
-              <Button variant="outline" size="lg">Register Your Company</Button>
-            </Link>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link to="/register"><Button variant="navy" size="lg">Get Started</Button></Link>
+            <Link to="/workspaces"><Button variant="outline" size="lg">Explore Workspaces</Button></Link>
           </div>
         </div>
       </section>
