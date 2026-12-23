@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import path from 'path';
+import os from 'os';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -40,7 +41,10 @@ app.use(
 );
 app.use(morgan('dev'));
 app.use(express.json({ limit: '5mb' }));
-app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+const uploadsStaticDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'uploads')
+  : path.resolve(process.cwd(), 'uploads');
+app.use('/uploads', express.static(uploadsStaticDir));
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
