@@ -1,5 +1,6 @@
-import { CheckCircle2, QrCode, XCircle } from 'lucide-react';
+import { CheckCircle2, Printer, XCircle } from 'lucide-react';
 import { Booking } from '@/types';
+import { QrCodeDisplay, printDeskPassPdf } from '@/components/QrCodeDisplay';
 import { formatCurrency } from '@/utils/format';
 
 interface DeskPassCardProps {
@@ -79,14 +80,42 @@ export function DeskPassCard({ booking, onCancel }: DeskPassCardProps) {
               <p className="font-mono text-xs font-extrabold text-ink">{booking.checkInCode}</p>
             </div>
           )}
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-cream-50">
-            <QrCode className="h-7 w-7 text-ink" />
-          </div>
+          <QrCodeDisplay
+            value={booking.checkInCode || booking.bookingRef || booking.id}
+            size={68}
+            alt={`QR Pass ${booking.checkInCode || ''}`}
+          />
         </div>
       </div>
 
-      {isConfirmed && onCancel && (
-        <div className="mt-3 flex justify-end border-t border-ink/10 pt-2.5">
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-ink/10 pt-2.5">
+        <button
+          type="button"
+          onClick={() =>
+            printDeskPassPdf({
+              bookingRef: booking.bookingRef || booking.id,
+              checkInCode: booking.checkInCode || booking.bookingRef || booking.id,
+              status: booking.status,
+              paymentStatus: booking.payment?.status || 'DEMO',
+              workspaceName: booking.listing.workspace.name,
+              address: booking.listing.workspace.address,
+              city: booking.listing.workspace.city,
+              deskLabel: booking.deskLabel || booking.listing.title,
+              bookingDate: new Date(booking.bookingDate).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              }),
+              startTime: booking.startTime,
+              endTime: booking.endTime,
+              totalFormatted: formatCurrency(booking.totalPrice, booking.currency),
+            })
+          }
+          className="inline-flex items-center gap-1 text-xs font-bold text-cobalt hover:underline"
+        >
+          <Printer className="h-3.5 w-3.5" /> Print / PDF Pass
+        </button>
+        {isConfirmed && onCancel && (
           <button
             type="button"
             onClick={() => onCancel(booking.id)}
@@ -94,8 +123,8 @@ export function DeskPassCard({ booking, onCancel }: DeskPassCardProps) {
           >
             <XCircle className="h-3.5 w-3.5" /> Cancel Booking
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

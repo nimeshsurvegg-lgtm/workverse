@@ -4,16 +4,28 @@ export const registerSchema = z.object({
   email: z.string().email('Valid email is required'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   fullName: z.string().min(2, 'Full name is required'),
+  phone: z.string().optional().nullable(),
+  countryCode: z.string().optional().default('+91'),
   role: z.enum(['CANDIDATE', 'COMPANY', 'PROVIDER']).default('CANDIDATE'),
   companyName: z.string().optional(),
   industry: z.string().optional(),
   location: z.string().optional(),
+  termsAccepted: z.boolean().optional().default(true),
+  privacyAccepted: z.boolean().optional().default(true),
+  marketingOptIn: z.boolean().optional().default(false),
+  interests: z.array(z.string()).optional().default([]),
 });
 
-export const loginSchema = z.object({
-  email: z.string().email('Valid email is required'),
-  password: z.string().min(1, 'Password is required'),
-});
+export const loginSchema = z
+  .object({
+    email: z.string().optional(),
+    identifier: z.string().optional(),
+    password: z.string().min(1, 'Password is required'),
+    rememberDevice: z.boolean().optional().default(false),
+  })
+  .refine((d) => Boolean((d.identifier || d.email || '').trim()), {
+    message: 'Email address or mobile number is required',
+  });
 
 export const candidateProfileSchema = z.object({
   headline: z.string().min(3, 'Headline is required'),

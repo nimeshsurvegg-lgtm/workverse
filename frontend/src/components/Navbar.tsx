@@ -69,7 +69,7 @@ export function Navbar() {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap text-sm font-bold transition-colors ${
+    `whitespace-nowrap text-[13px] xl:text-sm font-bold transition-colors ${
       isActive ? 'text-cobalt underline decoration-2 underline-offset-4' : 'text-ink hover:text-cobalt'
     }`;
 
@@ -112,13 +112,13 @@ export function Navbar() {
             </div>
           </div>
 
-          <nav className="hidden items-center gap-3.5 lg:flex">
+          <nav className="hidden items-center gap-2.5 lg:flex xl:gap-3.5">
             <NavLink to="/" end className={navLinkClass}>Home</NavLink>
-            <NavLink to="/talent" className={navLinkClass}>Talent</NavLink>
+            <NavLink to="/talent" className={navLinkClass}>{user ? 'Talent' : 'Reverse Recruitment'}</NavLink>
             <NavLink to="/workspaces" className={navLinkClass}>DeskShare</NavLink>
+            <NavLink to="/about" className={navLinkClass}>About</NavLink>
             <NavLink to="/how-it-works" className={navLinkClass}>How It Works</NavLink>
             <NavLink to="/pricing" className={navLinkClass}>Pricing</NavLink>
-            <NavLink to="/ecosystem" className={navLinkClass}>Ecosystem</NavLink>
             {user && (
               <NavLink to="/dashboard" className={navLinkClass}>
                 <span className="inline-flex items-center gap-1">
@@ -138,7 +138,7 @@ export function Navbar() {
           </nav>
 
           {/* Unified Ecosystem Search */}
-          <div className="relative hidden xl:block">
+          <div className="relative hidden 2xl:block">
             <div className="flex items-center gap-1.5 rounded-xl border-2 border-ink bg-white px-2.5 py-1 shadow-brutal-sm">
               <Search className="h-3.5 w-3.5 text-slate-400" />
               <input
@@ -266,7 +266,7 @@ export function Navbar() {
 
                 <Link
                   to="/settings"
-                  className="hidden rounded-xl border-2 border-ink bg-white px-2.5 py-1.5 text-xs font-bold text-ink shadow-brutal-sm hover:bg-cream-100 xl:inline-flex"
+                  className="hidden rounded-xl border-2 border-ink bg-white px-2.5 py-1.5 text-xs font-bold text-ink shadow-brutal-sm hover:bg-cream-100 2xl:inline-flex"
                 >
                   Settings
                 </Link>
@@ -278,7 +278,7 @@ export function Navbar() {
             ) : (
               <>
                 <Link to="/login">
-                  <Button variant="outline" size="sm">Sign In</Button>
+                  <Button variant="outline" size="sm">Log In</Button>
                 </Link>
                 <Link to="/register">
                   <Button variant="sticky" size="sm">Get Started</Button>
@@ -289,7 +289,7 @@ export function Navbar() {
 
           <button
             type="button"
-            className="rounded-xl border-2 border-ink bg-white p-1.5 text-ink shadow-brutal-sm md:hidden"
+            className="rounded-xl border-2 border-ink bg-white p-1.5 text-ink shadow-brutal-sm lg:hidden"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle menu"
           >
@@ -298,14 +298,14 @@ export function Navbar() {
         </div>
 
         {mobileOpen && (
-          <div className="border-t-2 border-ink bg-cream-50 px-4 py-4 md:hidden">
+          <div className="border-t-2 border-ink bg-cream-50 px-4 py-4 lg:hidden">
             <div className="flex flex-col space-y-3 font-bold">
               <Link to="/" onClick={() => setMobileOpen(false)} className="text-sm text-ink">Home</Link>
-              <Link to="/talent" onClick={() => setMobileOpen(false)} className="text-sm text-ink">Discover Talent</Link>
-              <Link to="/workspaces" onClick={() => setMobileOpen(false)} className="text-sm text-ink">Find Workspaces</Link>
+              <Link to="/talent" onClick={() => setMobileOpen(false)} className="text-sm text-ink">Reverse Recruitment</Link>
+              <Link to="/workspaces" onClick={() => setMobileOpen(false)} className="text-sm text-ink">DeskShare</Link>
               <Link to="/about" onClick={() => setMobileOpen(false)} className="text-sm text-ink">About</Link>
               <Link to="/how-it-works" onClick={() => setMobileOpen(false)} className="text-sm text-ink">How It Works</Link>
-              <Link to="/ecosystem" onClick={() => setMobileOpen(false)} className="text-sm text-ink">Ecosystem &amp; Events</Link>
+              <Link to="/pricing" onClick={() => setMobileOpen(false)} className="text-sm text-ink">Pricing</Link>
               <Link to="/help" onClick={() => setMobileOpen(false)} className="text-sm text-ink">Help Centre</Link>
               {user ? (
                 <>

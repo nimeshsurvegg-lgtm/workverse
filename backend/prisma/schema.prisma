@@ -103,41 +103,71 @@ enum NotificationType {
   SYSTEM
 }
 
+enum JourneyStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SUBMITTED
+  PENDING_VERIFICATION
+  APPROVED
+  REJECTED
+  SUSPENDED
+  REQUIRES_MORE_INFORMATION
+}
+
 model User {
-  id           String    @id @default(uuid())
-  email        String    @unique
-  passwordHash String
-  fullName     String
-  avatarUrl    String?
-  role         UserRole  @default(CANDIDATE)
-  isActive     Boolean   @default(true)
-  isVerified   Boolean   @default(false)
-  notifyEmail  Boolean   @default(true)
-  notifyInApp  Boolean   @default(true)
-  resetToken   String?
-  resetExpires DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                      String    @id @default(uuid())
+  email                   String    @unique
+  phone                   String?   @unique
+  passwordHash            String
+  fullName                String
+  avatarUrl               String?
+  role                    UserRole  @default(CANDIDATE)
+  isActive                Boolean   @default(true)
+  isVerified              Boolean   @default(false)
+  emailVerifiedAt         DateTime?
+  phoneVerifiedAt         DateTime?
+  mfaEnabled              Boolean   @default(false)
+  mfaSecretEnc            String?
+  activeContext           String    @default("CANDIDATE")
+  activeCompanyId         String?
+  privacySettings         Json      @default("{\"discoverable\":true,\"showEmail\":false,\"showPhone\":false,\"showResume\":true,\"showSalary\":true}")
+  deactivationRequestedAt DateTime?
+  deletionRequestedAt     DateTime?
+  accountStatus           String    @default("ACTIVE") // ACTIVE, TEMPORARILY_SUSPENDED, PERMANENTLY_SUSPENDED, DELETION_PENDING, DEACTIVATED
+  suspendedUntil          DateTime?
+  suspensionReason        String?
+  notifyEmail             Boolean   @default(true)
+  notifyInApp             Boolean   @default(true)
+  resetToken              String?
+  resetExpires            DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 
   candidateProfile    CandidateProfile?
   companyMemberships  CompanyMember[]
-  ownedWorkspaces     Workspace[]           @relation("WorkspaceOwner")
+  ownedWorkspaces     Workspace[]             @relation("WorkspaceOwner")
   bookings            Booking[]
   payments            Payment[]
   reviews             Review[]
   notifications       Notification[]
-  sentInvitations     InterviewInvitation[] @relation("InvitationSender")
-  reportsFiled        Report[]              @relation("Reporter")
-  adminActions        AdminAction[]         @relation("AdminActor")
-  messagesSent        Message[]             @relation("MessageSender")
+  sentInvitations     InterviewInvitation[]   @relation("InvitationSender")
+  reportsFiled        Report[]                @relation("Reporter")
+  adminActions        AdminAction[]           @relation("AdminActor")
+  messagesSent        Message[]               @relation("MessageSender")
   savedWorkspaces     SavedWorkspace[]
-  eventsOrganized     Event[]               @relation("EventOrganizer")
+  eventsOrganized     Event[]                 @relation("EventOrganizer")
   eventRegistrations  EventRegistration[]
   bookingHolds        BookingHold[]
   evidenceUploaded    EvidenceFile[]
   disputesRaised      Dispute[]
-  providerBlocksOwned ProviderUserBlock[]   @relation("ProviderBlocks")
-  blockedByProviders  ProviderUserBlock[]   @relation("BlockedCustomer")
+  providerBlocksOwned ProviderUserBlock[]     @relation("ProviderBlocks")
+  blockedByProviders  ProviderUserBlock[]     @relation("BlockedCustomer")
+  roleGrants          UserRoleGrant[]
+  sessions            UserSession[]
+  verificationChallenges VerificationChallenge[]
+  consents            UserConsent[]
+  onboardingProgress  OnboardingProgress[]
+  securityEvents      SecurityEvent[]
 
   @@index([role])
   @@index([email])
@@ -165,7 +195,12 @@ model CandidateProfile {
   linkedinUrl       String?
   education         Json              @default("[]") // [{ degree, institution, year }]
   experience        Json              @default("[]") // [{ title, company, duration, summary }]
+  internships       Json              @default("[]") // [{ title, company, duration, summary, workMode, tech }]
   projects          Json              @default("[]") // [{ name, description, url, tech }]
+  achievements      Json              @default("[]") // [{ title, issuer, date, description }]
+  languages         Json              @default("[]") // [{ language, proficiency }]
+  careerPreferences Json              @default("{}") // domains, employmentTypes, cities, relocation, companyTypes, joiningDate
+  discoveryPaused   Boolean           @default(false)
   visibility        ProfileVisibility @default(PUBLIC)
   openToWork        Boolean           @default(true)
   createdAt         DateTime          @default(now())
@@ -177,6 +212,8 @@ model CandidateProfile {
   shortlistedBy ShortlistedCandidate[]
   pipelineItems HiringPipeline[]
   blockedBy     BlockedCompany[]
+  resumes       CandidateResume[]
+  profileViews  CandidateProfileView[]
 
   @@index([visibility, openToWork])
   @@index([preferredLocation])
@@ -213,9 +250,12 @@ model Company {
   logoUrl     String?
   description String
   location         String
-  workspaceCredits Float    @default(5000)
-  isVerified       Boolean  @default(false)
-  createdAt   DateTime @default(now())
+  workspaceCredits   Float    @default(5000)
+  isVerified         Boolean  @default(false)
+  verificationStatus String   @default("SUBMITTED") // NOT_SUBMITTED, SUBMITTED, UNDER_REVIEW, ADDITIONAL_INFORMATION_REQUIRED, APPROVED, REJECTED, SUSPENDED, REVOKED
+  verificationNotes  String?
+  assignedReviewerId String?
+  createdAt          DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   members     CompanyMember[]
@@ -333,6 +373,9 @@ model Workspace {
   bookingRules           String?
   cancellationPolicy     String   @default("Free cancellation up to 24 hours before check-in. 50% demo refund inside 24h.")
   isVerified             Boolean  @default(false)
+  verificationStatus     String   @default("SUBMITTED") // NOT_SUBMITTED, SUBMITTED, UNDER_REVIEW, ADDITIONAL_INFORMATION_REQUIRED, APPROVED, REJECTED, SUSPENDED, REVOKED
+  verificationNotes      String?
+  assignedReviewerId     String?
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -465,7 +508,8 @@ model Review {
   comment          String
   providerResponse String?
   isFlagged        Boolean  @default(false)
-  createdAt   DateTime @default(now())
+  moderationStatus String   @default("VISIBLE") // VISIBLE, HIDDEN, REMOVED
+  createdAt        DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -784,4 +828,523 @@ model EventRegistration {
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([eventId, userId])
+}
+
+model UserRoleGrant {
+  id         String        @id @default(uuid())
+  userId     String
+  role       String // CANDIDATE, RECRUITER, WORKSPACE_CUSTOMER, WORKSPACE_PROVIDER, COMPANY_ADMIN, ADMIN
+  status     JourneyStatus @default(NOT_STARTED)
+  reason     String?
+  approvedAt DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@index([userId, status])
+}
+
+model UserSession {
+  id             String    @id @default(uuid())
+  userId         String
+  tokenHash      String    @unique
+  deviceLabel    String    @default("Web Browser")
+  userAgent      String?
+  remembered     Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  lastActivityAt DateTime  @default(now())
+  expiresAt      DateTime
+  revokedAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model VerificationChallenge {
+  id                String    @id @default(uuid())
+  userId            String
+  destinationType   String // EMAIL, PHONE
+  destinationMasked String
+  destinationHash   String
+  challengeHash     String
+  purpose           String    @default("ACCOUNT_VERIFY")
+  expiresAt         DateTime
+  resendAfter       DateTime
+  attempts          Int       @default(0)
+  maxAttempts       Int       @default(5)
+  consumedAt        DateTime?
+  createdAt         DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, destinationType, consumedAt])
+}
+
+model UserConsent {
+  id            String    @id @default(uuid())
+  userId        String
+  consentType   String // TERMS, PRIVACY, MARKETING
+  policyVersion String    @default("v1.0")
+  source        String    @default("REGISTRATION")
+  acceptedAt    DateTime  @default(now())
+  withdrawnAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consentType])
+}
+
+model OnboardingProgress {
+  id                   String        @id @default(uuid())
+  userId               String
+  journeyType          String // CANDIDATE, EMPLOYER, WORKSPACE_CUSTOMER, WORKSPACE_PROVIDER, COMPANY
+  currentStep          Int           @default(1)
+  totalSteps           Int           @default(5)
+  completionPercentage Int           @default(0)
+  status               JourneyStatus @default(IN_PROGRESS)
+  draftData            Json          @default("{}")
+  updatedAt            DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, journeyType])
+  @@index([userId, status])
+}
+
+model SecurityEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  eventType String
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model CandidateResume {
+  id          String    @id @default(uuid())
+  candidateId String
+  title       String
+  fileName    String
+  mimeType    String    @default("application/pdf")
+  sizeBytes   Int
+  version     Int       @default(1)
+  isPrimary   Boolean   @default(false)
+  visibility  String    @default("CONSENT_ONLY") // AUTHORIZED_RECRUITERS, CONSENT_ONLY, PRIVATE
+  storageKey  String
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId, deletedAt])
+}
+
+model CandidateProfileView {
+  id           String   @id @default(uuid())
+  candidateId  String
+  viewerUserId String?
+  companyId    String?
+  eventType    String   @default("PROFILE_OPEN") // SEARCH_APPEARANCE, PROFILE_OPEN, SHORTLIST_ADDED
+  createdAt    DateTime @default(now())
+
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId, createdAt])
+}
+
+model RecruiterSavedSearch {
+  id          String   @id @default(uuid())
+  companyId   String
+  creatorId   String
+  name        String
+  query       String   @default("")
+  filtersJson Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([companyId, createdAt])
+}
+
+model CandidateInternalNote {
+  id          String   @id @default(uuid())
+  companyId   String
+  candidateId String
+  authorId    String
+  authorName  String   @default("Recruiter")
+  content     String
+  visibility  String   @default("TEAM") // PRIVATE, TEAM
+  createdAt   DateTime @default(now())
+
+  @@index([companyId, candidateId])
+}
+
+model CandidateTag {
+  id          String   @id @default(uuid())
+  companyId   String
+  candidateId String
+  tag         String
+  createdAt   DateTime @default(now())
+
+  @@unique([companyId, candidateId, tag])
+  @@index([companyId, candidateId])
+}
+
+model InterviewFeedback {
+  id             String   @id @default(uuid())
+  invitationId   String
+  companyId      String
+  authorId       String
+  authorName     String   @default("Interviewer")
+  overall        String
+  technical      String   @default("")
+  communication  String   @default("")
+  recommendation String   @default("PENDING_REVIEW") // STRONGLY_RECOMMEND, RECOMMEND, FURTHER_EVALUATION, DO_NOT_RECOMMEND, PENDING_REVIEW
+  createdAt      DateTime @default(now())
+
+  @@index([companyId, invitationId])
+}
+
+model ProfessionalConnection {
+  id          String    @id @default(uuid())
+  requesterId String
+  recipientId String
+  status      String    @default("PENDING") // PENDING, CONNECTED, DECLINED
+  note        String?
+  createdAt   DateTime  @default(now())
+  respondedAt DateTime?
+
+  @@unique([requesterId, recipientId])
+  @@index([recipientId, status])
+}
+
+model AuditEvent {
+  id            String   @id @default(uuid())
+  actorId       String
+  actorRole     String
+  action        String
+  targetType    String
+  targetId      String
+  result        String   @default("SUCCESS") // SUCCESS, DENIED, FAILED
+  severity      String   @default("INFO") // INFO, WARNING, HIGH, CRITICAL
+  sourceModule  String   @default("ADMIN")
+  reason        String?
+  correlationId String?
+  metadata      Json     @default("{}")
+  previousHash  String
+  eventHash     String   @unique
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
+  @@index([action])
+}
+
+model AdminCase {
+  id              String    @id @default(uuid())
+  caseType        String    // VERIFICATION, MODERATION, REPORT, DISPUTE, REFUND, SECURITY, APPEAL
+  targetType      String    // USER, COMPANY, WORKSPACE, REVIEW, EVENT, MESSAGE, BOOKING, PAYMENT
+  targetId        String
+  category        String    @default("GENERAL")
+  status          String    @default("OPEN") // OPEN, TRIAGED, UNDER_INVESTIGATION, ACTION_REQUIRED, ESCALATED, RESOLVED, REJECTED, APPEALED
+  priority        String    @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
+  assignedAdminId String?
+  summary         String
+  resolution      String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  resolvedAt      DateTime?
+
+  @@index([status, priority])
+  @@index([caseType, status])
+  @@index([targetType, targetId])
+}
+
+model AdminActionApproval {
+  id           String    @id @default(uuid())
+  actionType   String    // REFUND_APPROVE, PAYOUT_APPROVE, ADMIN_ROLE_GRANT, PERMANENT_SUSPEND
+  targetType   String
+  targetId     String
+  requestedBy  String
+  approvedBy   String?
+  status       String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  reason       String
+  decisionNote String?
+  createdAt    DateTime  @default(now())
+  approvedAt   DateTime?
+
+  @@index([status, createdAt])
+}
+
+model ReportExport {
+  id          String    @id @default(uuid())
+  requestedBy String
+  reportType  String
+  format      String    @default("CSV")
+  filters     Json      @default("{}")
+  status      String    @default("COMPLETED")
+  rowCount    Int       @default(0)
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime?
+
+  @@index([requestedBy, createdAt])
+}
+
+model UserPreference {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  language             String   @default("en-IN")
+  timezone             String   @default("Asia/Kolkata")
+  dateFormat           String   @default("DD MMM YYYY")
+  timeFormat           String   @default("12h")
+  theme                String   @default("light") // light, dark, system
+  displayDensity       String   @default("comfortable") // compact, comfortable
+  reducedMotion        Boolean  @default(false)
+  defaultLandingPage   String   @default("/dashboard")
+  notificationChannels Json     @default("{\"recruitmentInApp\":true,\"recruitmentEmail\":true,\"bookingsInApp\":true,\"bookingsEmail\":true,\"eventsInApp\":true,\"eventsEmail\":false,\"securityInApp\":true,\"securityEmail\":true}")
+  updatedAt            DateTime @updatedAt
+}
+
+model SupportTicket {
+  id                String    @id @default(uuid())
+  reference         String    @unique
+  requesterId       String
+  category          String    // ACCOUNT, RECRUITMENT, BOOKING, PROVIDER, PAYMENT, REFUND, EVENT, NETWORKING, BENEFITS, PRIVACY, OTHER
+  subject           String
+  description       String
+  relatedEntityType String?
+  relatedEntityId   String?
+  priority          String    @default("NORMAL") // LOW, NORMAL, HIGH, URGENT
+  status            String    @default("OPEN") // OPEN, TRIAGED, ASSIGNED, IN_PROGRESS, WAITING_FOR_USER, RESOLVED, CLOSED
+  assignedAgentId   String?
+  resolvedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  messages SupportMessage[]
+
+  @@index([requesterId, status])
+  @@index([status, priority])
+}
+
+model SupportMessage {
+  id         String   @id @default(uuid())
+  ticketId   String
+  authorId   String
+  authorName String   @default("User")
+  content    String
+  visibility String   @default("EXTERNAL") // EXTERNAL, INTERNAL
+  createdAt  DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+}
+
+model HelpArticle {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  category    String
+  summary     String
+  content     String
+  status      String   @default("PUBLISHED") // DRAFT, PUBLISHED
+  publishedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category, status])
+}
+
+model DomainOutboxEvent {
+  id             String    @id @default(uuid())
+  eventType      String
+  entityType     String
+  entityId       String
+  actorId        String?
+  idempotencyKey String    @unique
+  payload        Json      @default("{}")
+  status         String    @default("PENDING") // PENDING, PROCESSING, SENT, FAILED
+  attempts       Int       @default(0)
+  lastError      String?
+  createdAt      DateTime  @default(now())
+  processedAt    DateTime?
+
+  @@index([status, createdAt])
+  @@index([entityType, entityId])
+}
+
+model BookingConflictPolicy {
+  id                      String   @id @default("default")
+  policyName              String   @default("Standard Active Booking Policy")
+  maxActiveBookings       Int      @default(1)
+  allowOverlappingBookings Boolean @default(false)
+  holdDurationMinutes     Int      @default(10)
+  isEnabled               Boolean  @default(true)
+  updatedBy               String?
+  updatedAt               DateTime @updatedAt
+}
+
+model BookingPricingSnapshot {
+  id                     String   @id @default(uuid())
+  bookingId              String   @unique
+  basePrice              Float
+  seats                  Int      @default(1)
+  discountAmount         Float    @default(0)
+  taxAmount              Float    @default(0)
+  platformFee            Float    @default(0)
+  benefitCreditUsed      Float    @default(0)
+  customerPayable        Float
+  currency               String   @default("INR")
+  pricingPolicyVersion   String   @default("v1.0")
+  createdAt              DateTime @default(now())
+}
+
+model AccessCredential {
+  id                  String    @id @default(uuid())
+  bookingId           String    @unique
+  tokenHash           String    @unique
+  displayCode         String
+  status              String    @default("ACTIVE") // ACTIVE, REVOKED, EXPIRED
+  validFrom           DateTime
+  validUntil          DateTime
+  revokedAt           DateTime?
+  revokedReason       String?
+  accessPolicyVersion String    @default("v1.0")
+  issuedAt            DateTime  @default(now())
+
+  @@index([status, validUntil])
+}
+
+model WaitlistEntry {
+  id            String    @id @default(uuid())
+  userId        String
+  workspaceId   String
+  deskId        String?
+  requestedDate DateTime  @db.Date
+  startTime     String
+  endTime       String
+  status        String    @default("WAITING") // WAITING, OFFERED, ACCEPTED, DECLINED, EXPIRED, CANCELLED, FULFILLED
+  offerExpiresAt DateTime?
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([userId, workspaceId, requestedDate, startTime, endTime])
+  @@index([workspaceId, status, requestedDate])
+}
+
+model VisitorPass {
+  id             String    @id @default(uuid())
+  workspaceId    String
+  hostUserId     String
+  visitorName    String
+  visitorContact String
+  purpose        String
+  visitDate      DateTime  @db.Date
+  arrivalTime    String
+  departureTime  String
+  passCode       String    @unique
+  tokenHash      String    @unique
+  status         String    @default("APPROVED") // INVITED, REGISTRATION_PENDING, APPROVED, PASS_ISSUED, CHECKED_IN, CHECKED_OUT, EXPIRED, CANCELLED, REJECTED
+  checkedInAt    DateTime?
+  checkedOutAt   DateTime?
+  consentGiven   Boolean   @default(true)
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([workspaceId, visitDate, status])
+}
+
+model ParkingInventory {
+  id          String   @id @default(uuid())
+  workspaceId String
+  code        String
+  vehicleType String   @default("CAR") // CAR, TWO_WHEELER, EV, ACCESSIBLE, VISITOR
+  pricePerDay Float    @default(0)
+  isIncluded  Boolean  @default(false)
+  capacity    Int      @default(1)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  reservations ParkingReservation[]
+
+  @@unique([workspaceId, code])
+  @@index([workspaceId, isActive])
+}
+
+model ParkingReservation {
+  id             String   @id @default(uuid())
+  parkingId      String
+  userId         String
+  bookingDate    DateTime @db.Date
+  vehicleNumber  String?
+  status         String   @default("CONFIRMED") // CONFIRMED, CANCELLED
+  priceCharged   Float    @default(0)
+  createdAt      DateTime @default(now())
+
+  parking ParkingInventory @relation(fields: [parkingId], references: [id], onDelete: Cascade)
+
+  @@unique([parkingId, bookingDate, userId])
+  @@index([parkingId, bookingDate, status])
+}
+
+model FacilityConfiguration {
+  id                    String   @id @default(uuid())
+  workspaceId           String   @unique
+  bookingPolicy         String   @default("INSTANT_BOOKING") // INSTANT_BOOKING, APPROVAL_REQUIRED, CONDITIONAL_INSTANT_BOOKING
+  earlyCheckInAllowed   Boolean  @default(false)
+  earlyCheckInMinutes   Int      @default(15)
+  extensionAllowed      Boolean  @default(true)
+  waitlistOfferMinutes  Int      @default(15)
+  wifiAvailable         Boolean  @default(true)
+  wifiPricing           String   @default("INCLUDED") // FREE, INCLUDED, PAID
+  wifiSpeedMbps         Int?     @default(100)
+  wifiDeviceLimit       Int      @default(2)
+  wifiAccessMethod      String   @default("MANUAL_INSTRUCTIONS") // MANUAL_INSTRUCTIONS, VOUCHER, CAPTIVE_PORTAL
+  wifiManualNote        String?
+  powerAvailable        Boolean  @default(true)
+  powerBackupAvailable  Boolean  @default(true)
+  powerBackupMinutes    Int?     @default(120)
+  networkIsolationNote  String?  @default("Guest Wi-Fi isolated from internal corporate VLAN.")
+  updatedAt             DateTime @updatedAt
+}
+
+model NetworkIncident {
+  id          String   @id @default(uuid())
+  workspaceId String
+  reportedBy  String
+  bookingId   String?
+  category    String   // SUSPICIOUS_TRAFFIC, POLICY_VIOLATION, UNAUTHORIZED_DEVICE, OTHER
+  description String
+  status      String   @default("OPEN") // OPEN, INVESTIGATING, RESOLVED, DISMISSED
+  resolution  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([workspaceId, status])
+}
+
+model FloorPlanVersion {
+  id          String   @id @default(uuid())
+  workspaceId String
+  version     Int      @default(1)
+  fileName    String
+  fileFormat  String   @default("SVG") // PDF, PNG, JPG, SVG
+  status      String   @default("DRAFT") // DRAFT, PUBLISHED, ARCHIVED
+  notes       String?
+  uploadedBy  String
+  createdAt   DateTime @default(now())
+
+  @@unique([workspaceId, version])
+  @@index([workspaceId, status])
 }

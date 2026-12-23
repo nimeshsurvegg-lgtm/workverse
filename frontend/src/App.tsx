@@ -1,14 +1,19 @@
 import { BrowserRouter } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { AuthProvider } from '@/context/AuthContext';
 import { AppRoutes } from '@/routes/AppRoutes';
+import { ScrollProgress } from '@/components/MotionPrimitives';
 
 export function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
-    </AuthProvider>
+    <MotionConfig reducedMotion="user">
+      <AuthProvider>
+        <BrowserRouter>
+          <ScrollProgress />
+          <AppRoutes />
+        </BrowserRouter>
+      </AuthProvider>
+    </MotionConfig>
   );
 }
 

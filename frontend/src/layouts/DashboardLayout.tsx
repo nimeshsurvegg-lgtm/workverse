@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { PageTransition } from '@/components/MotionPrimitives';
 import {
   BarChart3,
   Bell,
@@ -28,6 +29,7 @@ import { ContextSwitcher } from '@/components/ContextSwitcher';
 export function DashboardLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const handleLogout = () => {
@@ -36,32 +38,46 @@ export function DashboardLayout() {
   };
 
   const mainNav = [
-    { to: '/candidate/dashboard', label: 'Candidate Overview', icon: LayoutDashboard },
-    { to: '/candidate/profile', label: 'Professional Profile', icon: Briefcase },
-    { to: '/candidate/invitations', label: 'Interview Invitations', icon: MessageSquare },
+    { to: '/candidate/dashboard', label: 'Overview', icon: LayoutDashboard },
+    { to: '/candidate/profile', label: 'My Profile', icon: Briefcase },
+    { to: '/candidate/preferences', label: 'Career Preferences', icon: ShieldCheck },
+    { to: '/candidate/resume', label: 'Resume & Portfolio', icon: FileText },
+    { to: '/candidate/invitations', label: 'Invitations', icon: Calendar },
+    { to: '/candidate/activity', label: 'Career Activity', icon: BarChart3 },
+    { to: '/candidate/messages', label: 'Messages & Discover', icon: MessageSquare },
     { to: '/deskshare', label: 'DeskShare Marketplace', icon: Building2 },
     { to: '/deskshare/my-bookings', label: 'My Bookings & Passes', icon: QrCode },
-    { to: '/ecosystem/interview-spaces', label: 'Interview → Workspace', icon: Sparkles },
-    { to: '/network', label: 'Professional Network', icon: Users },
-    { to: '/events', label: 'Events & Workshops', icon: Calendar },
   ];
 
   const businessNav = [
     ...(user?.role === 'COMPANY' || user?.role === 'ADMIN'
       ? [
-          { to: '/company/dashboard', label: 'Company Portal', icon: Building2 },
-          { to: '/recruiter/discover', label: 'Talent Discovery', icon: Users },
+          { to: '/company/dashboard', label: 'Company Overview', icon: Building2 },
+          { to: '/company/profile', label: 'Company Profile', icon: FileText },
+          { to: '/company/team', label: 'Team & Permissions', icon: Users },
+          { to: '/company/spaces', label: 'Office & Unused Space', icon: Wallet },
+          { to: '/company/analytics', label: 'Business Analytics', icon: BarChart3 },
+          { to: '/recruiter/dashboard', label: 'Recruiter Overview', icon: LayoutDashboard },
+          { to: '/recruiter/talent', label: 'Talent Discovery', icon: Users },
+          { to: '/recruiter/shortlists', label: 'Shortlists', icon: FileText },
+          { to: '/recruiter/interviews', label: 'Interviews', icon: Calendar },
           { to: '/recruiter/pipeline', label: 'Hiring Pipeline', icon: Layers },
-          { to: '/company/spaces', label: 'Unused Office Spaces', icon: Calendar },
-          { to: '/benefits/workspaces', label: 'Workspace Credits', icon: Wallet },
+          { to: '/recruiter/analytics', label: 'Analytics', icon: BarChart3 },
+          { to: '/recruiter/messages', label: 'Recruiter Messages', icon: MessageSquare },
+          { to: '/recruiter/team-settings', label: 'Team & Settings', icon: Settings },
         ]
       : []),
     ...(user?.role === 'PROVIDER' || user?.role === 'COMPANY' || user?.role === 'ADMIN'
       ? [
-          { to: '/provider/dashboard', label: 'Provider Dashboard', icon: LayoutDashboard },
-          { to: '/provider/inventory', label: 'Floor Maps & Inventory', icon: Layers },
-          { to: '/provider/check-in', label: 'Check-In Verification', icon: QrCode },
-          { to: '/provider/analytics', label: 'Revenue & Reviews', icon: BarChart3 },
+          { to: '/provider/dashboard', label: 'Provider Overview', icon: LayoutDashboard },
+          { to: '/provider/listings', label: 'Workspace Listings', icon: Building2 },
+          { to: '/provider/listings/new', label: 'Add Workspace', icon: Sparkles },
+          { to: '/provider/inventory', label: 'Inventory & Floor Maps', icon: Layers },
+          { to: '/provider/pricing-availability', label: 'Availability & Pricing', icon: Calendar },
+          { to: '/provider/bookings', label: 'Bookings', icon: FileText },
+          { to: '/provider/check-in', label: 'Check-In & Access', icon: QrCode },
+          { to: '/provider/operations', label: 'Ops, Visitors & Parking', icon: ShieldCheck },
+          { to: '/provider/analytics', label: 'Analytics & Reviews', icon: BarChart3 },
         ]
       : []),
     ...(user?.role === 'ADMIN'
@@ -143,24 +159,26 @@ export function DashboardLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b-2 border-ink bg-cream-50/95 px-4 backdrop-blur-md lg:px-6">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-14 min-w-0 items-center justify-between gap-2 border-b-2 border-ink bg-cream-50/95 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setDrawerOpen((v) => !v)}
-              className="rounded-xl border-2 border-ink bg-white p-1.5 text-ink lg:hidden"
+              className="shrink-0 rounded-xl border-2 border-ink bg-white p-1.5 text-ink lg:hidden"
               aria-label="Toggle dashboard menu"
             >
               {drawerOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
-            <CommandSearch />
+            <div className="min-w-0 flex-1">
+              <CommandSearch />
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <ContextSwitcher />
             <Link
               to="/notifications"
-              className="rounded-xl border-2 border-ink bg-white p-1.5 text-ink shadow-brutal-sm hover:bg-cream-100"
+              className="shrink-0 rounded-xl border-2 border-ink bg-white p-1.5 text-ink shadow-brutal-sm hover:bg-cream-100"
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
@@ -176,8 +194,16 @@ export function DashboardLayout() {
           </div>
         )}
 
-        <main className="flex-1">
-          <Outlet />
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:border-2 focus:border-ink focus:bg-sticky focus:px-4 focus:py-2 focus:text-xs focus:font-extrabold focus:text-ink"
+        >
+          Skip to main content
+        </a>
+        <main id="main-content" className="flex-1">
+          <PageTransition key={location.pathname}>
+            <Outlet />
+          </PageTransition>
         </main>
       </div>
     </div>

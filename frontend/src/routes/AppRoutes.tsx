@@ -17,19 +17,122 @@ import {
 
 // Module 2 — Auth & Onboarding
 import { LoginPage, RegisterPage } from '@/pages/AuthPages';
+import { VerifyAccountPage } from '@/pages/VerifyAccountPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
+import { SwitchContextPage } from '@/pages/SwitchContextPage';
+
+// Module 3 — Candidate Experience (Screens 11–17)
+import { CandidateDashboardPage } from '@/modules/candidate/CandidateDashboardPage';
+import { CandidateProfileEditorPage } from '@/modules/candidate/CandidateProfileEditorPage';
+import { CandidatePreferencesPage } from '@/modules/candidate/CandidatePreferencesPage';
+import { CandidateResumePage } from '@/modules/candidate/CandidateResumePage';
+import { CandidateInvitationsPage } from '@/modules/candidate/CandidateInvitationsPage';
+import { CandidateActivityPage } from '@/modules/candidate/CandidateActivityPage';
+import { CandidateMessagesPage } from '@/modules/candidate/CandidateMessagesPage';
+
+// Module 4 — Recruiter Experience (Screens 18–27)
+import { RecruiterDashboardPage } from '@/modules/recruiter/RecruiterDashboardPage';
+import { RecruiterTalentPage } from '@/modules/recruiter/RecruiterTalentPage';
+import { RecruiterCandidateDetailPage } from '@/modules/recruiter/RecruiterCandidateDetailPage';
+import { RecruiterShortlistsPage } from '@/modules/recruiter/RecruiterShortlistsPage';
+import { RecruiterInviteNewPage } from '@/modules/recruiter/RecruiterInviteNewPage';
+import { RecruiterInterviewsPage } from '@/modules/recruiter/RecruiterInterviewsPage';
+import { RecruiterPipelinePage } from '@/modules/recruiter/RecruiterPipelinePage';
+import { RecruiterAnalyticsPage } from '@/modules/recruiter/RecruiterAnalyticsPage';
+import { RecruiterMessagesPage } from '@/modules/recruiter/RecruiterMessagesPage';
+import { RecruiterTeamSettingsPage } from '@/modules/recruiter/RecruiterTeamSettingsPage';
+
+// Module 6 — Provider Portal (Screens 36–43)
+import { ProviderDashboardPage } from '@/modules/provider/ProviderDashboardPage';
+import { ProviderListingsPage } from '@/modules/provider/ProviderListingsPage';
+import { ProviderAddWorkspacePage } from '@/modules/provider/ProviderAddWorkspacePage';
+import { ProviderInventoryPage } from '@/modules/provider/ProviderInventoryPage';
+import { ProviderAvailabilityPage } from '@/modules/provider/ProviderAvailabilityPage';
+import { ProviderBookingsPage } from '@/modules/provider/ProviderBookingsPage';
+import { ProviderCheckInPage } from '@/modules/provider/ProviderCheckInPage';
+import { ProviderAnalyticsReviewsPage } from '@/modules/provider/ProviderAnalyticsReviewsPage';
+import { AdvancedDeskOpsPage } from '@/modules/provider/AdvancedDeskOpsPage';
+
+// Module 7 — Company Portal (Screens 44–48)
+import { CompanyDashboardPage } from '@/modules/company/CompanyDashboardPage';
+import { CompanyProfilePage } from '@/modules/company/CompanyProfilePage';
+import { CompanyTeamPage } from '@/modules/company/CompanyTeamPage';
+import { CompanySpacesPage } from '@/modules/company/CompanySpacesPage';
+import { CompanyAnalyticsPage } from '@/modules/company/CompanyAnalyticsPage';
 
 // Existing Live Feature Modules
 import { TalentPage } from '@/modules/recruitment/TalentPage';
 import { CandidateProfilePage } from '@/modules/recruitment/CandidateProfilePage';
 import { WorkspacesPage } from '@/modules/deskshare/WorkspacesPage';
 import { WorkspaceDetailPage } from '@/modules/deskshare/WorkspaceDetailPage';
+import { DeskShareHomePage } from '@/modules/deskshare/DeskShareHomePage';
+import { MyBookingsPage } from '@/modules/deskshare/MyBookingsPage';
+import { DeskShareReviewsPage } from '@/modules/deskshare/DeskShareReviewsPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { EcosystemPage } from '@/pages/EcosystemPage';
+import { NetworkPage } from '@/modules/ecosystem/NetworkPage';
+import { WorkspaceBenefitsPage } from '@/modules/ecosystem/WorkspaceBenefitsPage';
+// Module 9 — Administration Panel (Screens 53–58)
+import { AdminOverviewPage } from '@/modules/admin/AdminOverviewPage';
+import { AdminUsersPage } from '@/modules/admin/AdminUsersPage';
+import { AdminBusinessesPage } from '@/modules/admin/AdminBusinessesPage';
+import { AdminModerationPage } from '@/modules/admin/AdminModerationPage';
+import { AdminFinancePage } from '@/modules/admin/AdminFinancePage';
+import { AdminAuditPage } from '@/modules/admin/AdminAuditPage';
 import { AdminPage } from '@/pages/AdminPage';
+import { AccountSettingsPage } from '@/modules/settings/AccountSettingsPage';
+import { SupportCentrePage } from '@/modules/settings/SupportCentrePage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { ModuleScreenView } from '@/pages/ModuleScreenView';
+
+// Module 11 — Supporting Views (Screens 63–94)
+import {
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  MfaVerificationPage,
+} from '@/modules/supporting/AuthSupportViews';
+import {
+  CandidateProfilePreviewPage,
+  CandidateResumePreviewPage,
+  InterviewDetailPage,
+} from '@/modules/supporting/CandidateSupportViews';
+import {
+  RecruiterSavedSearchesPage,
+  RecruiterCandidateComparisonPage,
+  RecruiterCampaignDetailPage,
+} from '@/modules/supporting/RecruiterSupportViews';
+import {
+  BookingDetailSupportPage,
+  BookingCancellationPage,
+  BookingRefundStatusPage,
+  QrAccessPassPage,
+} from '@/modules/supporting/DeskShareSupportViews';
+import {
+  ProviderFloorMapEditorPage,
+  ProviderInventoryDetailPage,
+  ProviderListingPreviewPage,
+  ProviderPayoutDetailPage,
+  CompanyBranchesPage,
+  CompanyInternalInventoryPage,
+  CompanyEmployeeBenefitsPage,
+} from '@/modules/supporting/ProviderCompanyViews';
+import {
+  ConnectionRequestsPage,
+  NetworkingProfilePage,
+  NetworkingConversationPage,
+  EventDetailPage,
+  EventRegistrationConfirmPage,
+  EventAttendancePage,
+} from '@/modules/supporting/NetworkingEventsViews';
+import {
+  AdminVerificationDetailPage,
+  AdminDisputeDetailPage,
+  AdminModerationCasePage,
+  SupportTicketDetailPage,
+  SupportCreateTicketPage,
+  SupportTicketConversationPage,
+} from '@/modules/supporting/AdminSupportTicketViews';
 
 export function AppRoutes() {
   return (
@@ -54,7 +157,7 @@ export function AppRoutes() {
         {/* Public DeskShare Discovery (Module 5: 28–31) */}
         <Route path="/workspaces" element={<WorkspacesPage />} />
         <Route path="/workspaces/:id" element={<WorkspaceDetailPage />} />
-        <Route path="/deskshare" element={<WorkspacesPage />} />
+        <Route path="/deskshare" element={<DeskShareHomePage />} />
         <Route path="/deskshare/search" element={<WorkspacesPage />} />
         <Route path="/deskshare/workspaces/:id" element={<WorkspaceDetailPage />} />
         <Route path="/deskshare/map" element={<WorkspacesPage />} />
@@ -64,34 +167,19 @@ export function AppRoutes() {
         <Route path="/talent/:id" element={<CandidateProfilePage />} />
         <Route path="/ecosystem" element={<EcosystemPage />} />
         <Route path="/events" element={<EcosystemPage />} />
+        <Route path="/events/:eventId" element={<EventDetailPage />} />
       </Route>
 
       {/* ====================================================
-          MODULE 2 — AUTH SHELL (SCREENS 05–07)
+          MODULE 2 — AUTH SHELL (SCREENS 05–07 + 63–65)
          ==================================================== */}
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route
-          path="/verify"
-          element={
-            <ModuleScreenView
-              screenNumber="07"
-              moduleName="Module 2 — Auth"
-              title="Account Verification"
-              purpose="Dual-channel Email & Mobile (+91) 6-digit OTP verification before unlocking full platform capabilities."
-              status="PLANNED_BACKEND"
-              capabilities={[
-                'SHA-256 hashed 6-digit OTP challenges with 5–10 min expiry',
-                'Single-use validation with max 3 attempts & 60s resend cooldown',
-                'Provider adapter pattern for SMTP / SMS OTP delivery',
-              ]}
-              note="Real SMS/email OTP delivery requires external provider credentials (e.g. Twilio / Resend)."
-              primaryAction={{ label: 'Continue to Onboarding', to: '/onboarding' }}
-              secondaryAction={{ label: 'Back to Login', to: '/login' }}
-            />
-          }
-        />
+        <Route path="/verify" element={<VerifyAccountPage />} />
+        <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/auth/mfa-verification" element={<MfaVerificationPage />} />
       </Route>
 
       {/* ====================================================
@@ -104,196 +192,123 @@ export function AppRoutes() {
 
           {/* Module 2 (08–10) */}
           <Route path="/onboarding" element={<OnboardingPage />} />
-          <Route
-            path="/switch-context"
-            element={
-              <ModuleScreenView
-                screenNumber="09"
-                moduleName="Module 2 — Auth & Identity"
-                title="Active Workspace Context Switcher"
-                purpose="Instant server-verified switching between personal Candidate/DeskShare contexts and authorized Company/Provider memberships."
-                status="CONNECTED_VIA_HUB"
-                capabilities={[
-                  'Single primary account across Reverse Recruitment & DeskShare',
-                  'Use the top-bar Context Switcher dropdown anytime',
-                  'Backend RBAC enforcement on every protected endpoint',
-                ]}
-                primaryAction={{ label: 'Open Unified Dashboard', to: '/dashboard' }}
-              />
-            }
-          />
+          <Route path="/switch-context" element={<SwitchContextPage />} />
           <Route path="/onboarding/security" element={<SettingsPage />} />
           <Route path="/settings/security" element={<SettingsPage />} />
 
           {/* Module 3 — Candidate Experience (11–17) */}
-          <Route path="/candidate/dashboard" element={<DashboardPage />} />
-          <Route path="/candidate/profile" element={<DashboardPage />} />
-          <Route path="/candidate/preferences" element={<DashboardPage />} />
-          <Route
-            path="/candidate/documents"
-            element={
-              <ModuleScreenView
-                screenNumber="14"
-                moduleName="Module 3 — Candidate"
-                title="Resume & Portfolio Vault"
-                purpose="Versioned PDF resume storage with private S3 signed URLs and structured portfolio links."
-                status="PLANNED_BACKEND"
-                capabilities={[
-                  'Portfolio, GitHub & LinkedIn links live inside Candidate Profile',
-                  'Private S3-compatible PDF vault with 15-min signed URLs planned',
-                  'Recruiter resume access audit trail',
-                ]}
-                primaryAction={{ label: 'Edit Profile & Links', to: '/dashboard' }}
-              />
-            }
-          />
-          <Route path="/candidate/invitations" element={<DashboardPage />} />
-          <Route path="/candidate/activity" element={<DashboardPage />} />
-          <Route path="/candidate/messages" element={<DashboardPage />} />
+          <Route path="/candidate/dashboard" element={<CandidateDashboardPage />} />
+          <Route path="/candidate/profile" element={<CandidateProfileEditorPage />} />
+          <Route path="/candidate/preferences" element={<CandidatePreferencesPage />} />
+          <Route path="/candidate/documents" element={<CandidateResumePage />} />
+          <Route path="/candidate/resume" element={<CandidateResumePage />} />
+          <Route path="/candidate/invitations" element={<CandidateInvitationsPage />} />
+          <Route path="/candidate/activity" element={<CandidateActivityPage />} />
+          <Route path="/candidate/messages" element={<CandidateMessagesPage />} />
 
           {/* Module 4 — Recruiter Experience (18–27) */}
-          <Route path="/recruiter/dashboard" element={<DashboardPage />} />
-          <Route path="/recruiter/discover" element={<TalentPage />} />
-          <Route path="/recruiter/candidates/:id" element={<CandidateProfilePage />} />
-          <Route path="/recruiter/shortlists" element={<DashboardPage />} />
-          <Route path="/recruiter/invitations/new" element={<TalentPage />} />
-          <Route path="/recruiter/interviews" element={<DashboardPage />} />
-          <Route path="/recruiter/pipeline" element={<DashboardPage />} />
-          <Route
-            path="/recruiter/analytics"
-            element={
-              <ModuleScreenView
-                screenNumber="25"
-                moduleName="Module 4 — Recruiter"
-                title="Recruitment Funnel Analytics"
-                purpose="Conversion tracking across Discovered → Shortlisted → Invited → Accepted → Selected stages."
-                status="CONNECTED_VIA_HUB"
-                capabilities={[
-                  'Live role & invitation counts via Dashboard Stats API',
-                  '8-stage Kanban pipeline active inside Company Dashboard',
-                  'CSV export & Recharts funnel visualizations planned',
-                ]}
-                primaryAction={{ label: 'Open Company Dashboard', to: '/dashboard' }}
-              />
-            }
-          />
-          <Route path="/recruiter/messages" element={<DashboardPage />} />
-          <Route path="/recruiter/settings" element={<DashboardPage />} />
+          <Route path="/recruiter/dashboard" element={<RecruiterDashboardPage />} />
+          <Route path="/recruiter/discover" element={<RecruiterTalentPage />} />
+          <Route path="/recruiter/talent" element={<RecruiterTalentPage />} />
+          <Route path="/recruiter/candidates/:id" element={<RecruiterCandidateDetailPage />} />
+          <Route path="/recruiter/shortlists" element={<RecruiterShortlistsPage />} />
+          <Route path="/recruiter/invitations/new" element={<RecruiterInviteNewPage />} />
+          <Route path="/recruiter/interviews" element={<RecruiterInterviewsPage />} />
+          <Route path="/recruiter/pipeline" element={<RecruiterPipelinePage />} />
+          <Route path="/recruiter/analytics" element={<RecruiterAnalyticsPage />} />
+          <Route path="/recruiter/messages" element={<RecruiterMessagesPage />} />
+          <Route path="/recruiter/settings" element={<RecruiterTeamSettingsPage />} />
+          <Route path="/recruiter/team-settings" element={<RecruiterTeamSettingsPage />} />
 
           {/* Module 5 — Authenticated DeskShare Booking Flows (32–35) */}
           <Route path="/deskshare/book/:id" element={<WorkspaceDetailPage />} />
-          <Route path="/deskshare/bookings/:id/confirmation" element={<DashboardPage />} />
-          <Route path="/deskshare/my-bookings" element={<DashboardPage />} />
-          <Route path="/deskshare/bookings/:id/review" element={<WorkspacesPage />} />
+          <Route path="/deskshare/bookings/:id/confirmation" element={<MyBookingsPage />} />
+          <Route path="/deskshare/my-bookings" element={<MyBookingsPage />} />
+          <Route path="/deskshare/reviews" element={<DeskShareReviewsPage />} />
+          <Route path="/deskshare/bookings/:id/review" element={<DeskShareReviewsPage />} />
 
           {/* Module 6 — Workspace Provider Portal (36–43) */}
-          <Route path="/provider/dashboard" element={<DashboardPage />} />
-          <Route path="/provider/listings" element={<DashboardPage />} />
-          <Route path="/provider/listings/new" element={<DashboardPage />} />
-          <Route path="/provider/listings/:id/edit" element={<DashboardPage />} />
-          <Route path="/provider/inventory" element={<DashboardPage />} />
-          <Route path="/provider/pricing-availability" element={<DashboardPage />} />
-          <Route path="/provider/bookings" element={<DashboardPage />} />
-          <Route path="/provider/check-in" element={<DashboardPage />} />
-          <Route
-            path="/provider/analytics"
-            element={
-              <ModuleScreenView
-                screenNumber="43"
-                moduleName="Module 6 — Provider"
-                title="Provider Analytics & Reviews"
-                purpose="Occupancy tracking, late-exit fee audits, gross-vs-net INR summaries, and verified guest review responses."
-                status="CONNECTED_VIA_HUB"
-                capabilities={[
-                  'Live overdue checked-in tracking via /api/ops/overdue',
-                  'Late-exit grace period & overtime fee breakdown on check-out',
-                  'Provider-level customer blocklist active via /api/ops/blocks',
-                ]}
-                primaryAction={{ label: 'Open Provider Dashboard', to: '/dashboard' }}
-              />
-            }
-          />
+          <Route path="/provider/dashboard" element={<ProviderDashboardPage />} />
+          <Route path="/provider/listings" element={<ProviderListingsPage />} />
+          <Route path="/provider/listings/new" element={<ProviderAddWorkspacePage />} />
+          <Route path="/provider/listings/:id/edit" element={<ProviderAddWorkspacePage />} />
+          <Route path="/provider/inventory" element={<ProviderInventoryPage />} />
+          <Route path="/provider/pricing-availability" element={<ProviderAvailabilityPage />} />
+          <Route path="/provider/bookings" element={<ProviderBookingsPage />} />
+          <Route path="/provider/check-in" element={<ProviderCheckInPage />} />
+          <Route path="/provider/analytics" element={<ProviderAnalyticsReviewsPage />} />
+          <Route path="/provider/operations" element={<AdvancedDeskOpsPage />} />
 
           {/* Module 7 — Company Portal (44–48) */}
-          <Route path="/company/dashboard" element={<DashboardPage />} />
-          <Route path="/company/profile" element={<DashboardPage />} />
-          <Route path="/company/team" element={<DashboardPage />} />
-          <Route path="/company/spaces" element={<DashboardPage />} />
-          <Route
-            path="/company/analytics"
-            element={
-              <ModuleScreenView
-                screenNumber="48"
-                moduleName="Module 7 — Company"
-                title="Company Business Analytics"
-                purpose="Dual-axis hiring velocity and unused office real-estate cost recovery dashboard."
-                status="CONNECTED_VIA_HUB"
-                capabilities={[
-                  'Unified company stats & corporate workspace credits live',
-                  'Separate HR & Facility revenue views via Dashboard',
-                  'Scheduled CSV reports & payout reconciliation planned',
-                ]}
-                primaryAction={{ label: 'Open Company Portal', to: '/dashboard' }}
-              />
-            }
-          />
+          <Route path="/company/dashboard" element={<CompanyDashboardPage />} />
+          <Route path="/company/profile" element={<CompanyProfilePage />} />
+          <Route path="/company/team" element={<CompanyTeamPage />} />
+          <Route path="/company/spaces" element={<CompanySpacesPage />} />
+          <Route path="/company/analytics" element={<CompanyAnalyticsPage />} />
 
           {/* Module 8 — Integrated Ecosystem (49–52) */}
           <Route path="/ecosystem/interview-spaces" element={<EcosystemPage />} />
-          <Route
-            path="/network"
-            element={
-              <ModuleScreenView
-                screenNumber="50"
-                moduleName="Module 8 — Ecosystem"
-                title="Professional Networking"
-                purpose="Verified professional graph built on real WORKVERSE identities without exposing private job-search flags."
-                status="PLANNED_BACKEND"
-                capabilities={[
-                  'Strict isolation from candidate salary, notice period & resume',
-                  'Mutual connection request workflow planned',
-                  'Mumbai, Navi Mumbai & Pune community events live today',
-                ]}
-                primaryAction={{ label: 'Explore Events', to: '/events' }}
-              />
-            }
-          />
-          <Route
-            path="/benefits/workspaces"
-            element={
-              <ModuleScreenView
-                screenNumber="52"
-                moduleName="Module 8 — Ecosystem"
-                title="Corporate Workspace Benefits"
-                purpose="Company-funded DeskShare credit wallets for distributed employees."
-                status="CONNECTED_VIA_HUB"
-                capabilities={[
-                  'Corporate workspace credits displayed in Company Dashboard',
-                  'Atomic credit reservation & booking deduction wired in backend',
-                  'Individual booking locations stay private from recruiters',
-                ]}
-                primaryAction={{ label: 'Browse Eligible Workspaces', to: '/deskshare' }}
-              />
-            }
-          />
+          <Route path="/network" element={<NetworkPage />} />
+          <Route path="/benefits/workspaces" element={<WorkspaceBenefitsPage />} />
 
           {/* Module 9 — Admin Panel (53–58, ADMIN only) */}
           <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
-            <Route path="/admin" element={<AdminPage />} />
-            <Route path="/admin/dashboard" element={<AdminPage />} />
-            <Route path="/admin/users" element={<AdminPage />} />
-            <Route path="/admin/organizations" element={<AdminPage />} />
-            <Route path="/admin/moderation" element={<AdminPage />} />
-            <Route path="/admin/finance" element={<AdminPage />} />
-            <Route path="/admin/audit-logs" element={<AdminPage />} />
+            <Route path="/admin" element={<AdminOverviewPage />} />
+            <Route path="/admin/dashboard" element={<AdminOverviewPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+            <Route path="/admin/organizations" element={<AdminBusinessesPage />} />
+            <Route path="/admin/moderation" element={<AdminModerationPage />} />
+            <Route path="/admin/finance" element={<AdminFinancePage />} />
+            <Route path="/admin/audit-logs" element={<AdminAuditPage />} />
+            <Route path="/admin/legacy" element={<AdminPage />} />
           </Route>
 
+          {/* Module 11 — Supporting Views (66–94) */}
+          <Route path="/candidate/profile-preview" element={<CandidateProfilePreviewPage />} />
+          <Route path="/candidate/resume-preview" element={<CandidateResumePreviewPage />} />
+          <Route path="/candidate/interviews/:interviewId" element={<InterviewDetailPage />} />
+
+          <Route path="/recruiter/saved-searches" element={<RecruiterSavedSearchesPage />} />
+          <Route path="/recruiter/candidate-comparison" element={<RecruiterCandidateComparisonPage />} />
+          <Route path="/recruiter/campaigns/:campaignId" element={<RecruiterCampaignDetailPage />} />
+
+          <Route path="/workspace/bookings/:bookingId" element={<BookingDetailSupportPage />} />
+          <Route path="/workspace/bookings/:bookingId/cancellation" element={<BookingCancellationPage />} />
+          <Route path="/workspace/bookings/:bookingId/refund" element={<BookingRefundStatusPage />} />
+          <Route path="/workspace/bookings/:bookingId/access-pass" element={<QrAccessPassPage />} />
+
+          <Route path="/provider/floor-map-editor" element={<ProviderFloorMapEditorPage />} />
+          <Route path="/provider/inventory/:inventoryId" element={<ProviderInventoryDetailPage />} />
+          <Route path="/provider/listings/:listingId/preview" element={<ProviderListingPreviewPage />} />
+          <Route path="/provider/payouts/:payoutId" element={<ProviderPayoutDetailPage />} />
+
+          <Route path="/company/branches" element={<CompanyBranchesPage />} />
+          <Route path="/company/internal-inventory" element={<CompanyInternalInventoryPage />} />
+          <Route path="/company/employee-benefits" element={<CompanyEmployeeBenefitsPage />} />
+
+          <Route path="/networking/connection-requests" element={<ConnectionRequestsPage />} />
+          <Route path="/networking/profiles/:profileId" element={<NetworkingProfilePage />} />
+          <Route path="/networking/conversations/:conversationId" element={<NetworkingConversationPage />} />
+
+          <Route path="/events/:eventId/registration-confirmation" element={<EventRegistrationConfirmPage />} />
+          <Route path="/events/:eventId/attendance" element={<EventAttendancePage />} />
+
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+            <Route path="/admin/verifications/:verificationId" element={<AdminVerificationDetailPage />} />
+            <Route path="/admin/disputes/:disputeId" element={<AdminDisputeDetailPage />} />
+            <Route path="/admin/moderation/:caseId" element={<AdminModerationCasePage />} />
+          </Route>
+
+          <Route path="/support/tickets/create" element={<SupportCreateTicketPage />} />
+          <Route path="/support/tickets/:ticketId" element={<SupportTicketDetailPage />} />
+          <Route path="/support/tickets/:ticketId/conversation" element={<SupportTicketConversationPage />} />
+
           {/* Module 10 — Settings & Support (59–62) */}
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/account" element={<SettingsPage />} />
+          <Route path="/settings" element={<AccountSettingsPage />} />
+          <Route path="/settings/account" element={<AccountSettingsPage />} />
           <Route path="/settings/privacy-security" element={<SettingsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
-          <Route path="/support" element={<HelpCentrePage />} />
+          <Route path="/support" element={<SupportCentrePage />} />
         </Route>
       </Route>
 

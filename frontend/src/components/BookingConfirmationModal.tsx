@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { Calendar, CheckCircle2, MapPin, Phone, Printer, QrCode } from 'lucide-react';
+import { Calendar, CheckCircle2, MapPin, Phone, Printer } from 'lucide-react';
 import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
+import { QrCodeDisplay, printDeskPassPdf } from '@/components/QrCodeDisplay';
 import { formatCurrency } from '@/utils/format';
 
 export interface ConfirmedBookingSummary {
@@ -129,17 +130,19 @@ export function BookingConfirmationModal({ booking, onClose }: Props) {
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between rounded-xl border-2 border-ink bg-cream-50 p-3">
-            <div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-ink bg-cream-50 p-3">
+            <div className="min-w-0 flex-1">
               <p className="text-[10px] font-extrabold uppercase text-slate-500">
                 QR Check-In / Exit Code
               </p>
               <p className="font-mono text-base font-extrabold text-ink">{booking.checkInCode}</p>
               <p className="text-[10px] text-slate-500">Simulated demo payment — not a live gateway charge.</p>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-ink bg-white">
-              <QrCode className="h-8 w-8 text-ink" />
-            </div>
+            <QrCodeDisplay
+              value={booking.checkInCode || booking.bookingRef || booking.id}
+              size={96}
+              alt={`QR Pass for ${booking.checkInCode || booking.bookingRef}`}
+            />
           </div>
         </div>
 
@@ -168,8 +171,36 @@ export function BookingConfirmationModal({ booking, onClose }: Props) {
           <Button variant="outline" size="sm" onClick={downloadIcs}>
             <Calendar className="h-3.5 w-3.5" /> Add to Calendar
           </Button>
-          <Button variant="outline" size="sm" onClick={() => window.print()}>
-            <Printer className="h-3.5 w-3.5" /> Print Pass
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              printDeskPassPdf({
+                bookingRef: booking.bookingRef || booking.id,
+                checkInCode: booking.checkInCode || booking.bookingRef || booking.id,
+                status: booking.status,
+                paymentStatus: booking.paymentStatus || 'DEMO',
+                workspaceName: booking.workspaceName,
+                address: booking.address,
+                city: booking.city,
+                buildingName: booking.buildingName || undefined,
+                floorName: booking.floorName || undefined,
+                deskLabel: booking.deskLabel || undefined,
+                zoneName: booking.zoneName || undefined,
+                bookingDate: new Date(booking.bookingDate).toLocaleDateString('en-IN', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                }),
+                startTime: booking.startTime,
+                endTime: booking.endTime,
+                totalFormatted: formatCurrency(booking.totalPrice, booking.currency),
+                entryInstructions: booking.entryInstructions,
+                officeContact: booking.officeContact,
+              })
+            }
+          >
+            <Printer className="h-3.5 w-3.5" /> Print / PDF Pass
           </Button>
         </div>
       </div>

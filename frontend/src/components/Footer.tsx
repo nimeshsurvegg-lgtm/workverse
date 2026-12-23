@@ -1,49 +1,109 @@
 import { Link } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 
+const FOOTER_COLUMNS = [
+  {
+    heading: 'WORKVERSE',
+    links: [
+      { label: 'About', to: '/about' },
+      { label: 'How It Works', to: '/how-it-works' },
+      { label: 'Pricing', to: '/pricing' },
+    ],
+  },
+  {
+    heading: 'Opportunities',
+    links: [
+      { label: 'Discover Talent', to: '/talent' },
+      { label: 'Candidate Registration', to: '/register?intent=candidate' },
+    ],
+  },
+  {
+    heading: 'DeskShare',
+    links: [
+      { label: 'Find Workspaces', to: '/workspaces' },
+      { label: 'Become a Provider', to: '/register?intent=provider' },
+    ],
+  },
+  {
+    heading: 'Businesses',
+    links: [
+      { label: 'Employer Registration', to: '/register?intent=company' },
+      { label: 'Provider Registration', to: '/register?intent=provider' },
+    ],
+  },
+  {
+    heading: 'Support',
+    links: [
+      { label: 'Help Centre', to: '/help' },
+      { label: 'Contact', to: '/contact' },
+      { label: 'FAQs', to: '/how-it-works#faqs' },
+    ],
+  },
+  {
+    heading: 'Legal',
+    links: [
+      { label: 'Privacy Policy', to: '/privacy' },
+      { label: 'Terms', to: '/terms' },
+      { label: 'Cancellation & Refund Policy', to: '/cancellation-policy' },
+    ],
+  },
+];
+
 export function Footer() {
   return (
     <footer className="border-t-2 border-ink bg-ink text-cream-100">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-4">
-          <div className="md:col-span-2">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-cream-50 bg-sticky text-ink">
+        <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between">
+          <div className="max-w-xs shrink-0 space-y-4">
+            <Link to="/" className="inline-flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-cream-50 bg-sticky text-ink shadow-[2px_2px_0_#FFFDF8]">
                 <Sparkles className="h-4 w-4" />
               </div>
-              <span className="font-display text-lg font-extrabold text-white">WORKVERSE</span>
-            </div>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-300">
-              Your Work. Your Space. Your Next Opportunity. One unified ecosystem connecting Reverse
-              Recruitment and DeskShare across Mumbai, Navi Mumbai and Pune.
+              <span className="font-display text-xl font-extrabold tracking-tight text-white">
+                WORK<span className="text-sticky">VERSE</span>
+              </span>
+            </Link>
+            <p className="text-sm font-semibold leading-relaxed text-cream-100">
+              Your Work. Your Space. Your Next Opportunity.
+            </p>
+            <p className="text-xs leading-relaxed text-slate-300">
+              One account connecting Reverse Recruitment and DeskShare across Mumbai, Navi Mumbai,
+              and Pune. Emerging platform — demo payment &amp; verification flows are clearly
+              labelled.
             </p>
           </div>
-          <div>
-            <h4 className="font-display text-sm font-bold text-sticky">Platform</h4>
-            <ul className="mt-3 space-y-2 text-sm text-slate-300">
-              <li><Link to="/talent" className="hover:text-white">Reverse Recruitment</Link></li>
-              <li><Link to="/workspaces" className="hover:text-white">DeskShare Spaces</Link></li>
-              <li><Link to="/ecosystem" className="hover:text-white">Ecosystem &amp; Events</Link></li>
-              <li><Link to="/about" className="hover:text-white">About WORKVERSE</Link></li>
-              <li><Link to="/how-it-works" className="hover:text-white">How It Works</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-display text-sm font-bold text-sticky">Account &amp; Support</h4>
-            <ul className="mt-3 space-y-2 text-sm text-slate-300">
-              <li><Link to="/login" className="hover:text-white">Sign In</Link></li>
-              <li><Link to="/register" className="hover:text-white">Create Account</Link></li>
-              <li><Link to="/onboarding" className="hover:text-white">Onboarding</Link></li>
-              <li><Link to="/help" className="hover:text-white">Help Centre</Link></li>
-              <li><Link to="/contact" className="hover:text-white">Contact</Link></li>
-            </ul>
+
+          <div className="grid flex-1 grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-6">
+            {FOOTER_COLUMNS.map((col) => (
+              <div key={col.heading}>
+                <h4 className="font-display text-xs font-extrabold uppercase tracking-wider text-sticky">
+                  {col.heading}
+                </h4>
+                <ul className="mt-3 space-y-2 text-xs text-slate-300">
+                  {col.links.map((link) => (
+                    <li key={link.label}>
+                      <Link
+                        to={link.to}
+                        className="transition-colors hover:text-white hover:underline hover:underline-offset-4"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-slate-800 pt-6 text-xs text-slate-400 sm:flex-row">
+
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-slate-800 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
           <p>© {new Date().getFullYear()} WORKVERSE. All rights reserved.</p>
-          <div className="flex flex-wrap gap-4">
-            <Link to="/terms" className="hover:text-white">Terms</Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">
+              Phase 1: Mumbai · Navi Mumbai · Pune
+            </span>
             <Link to="/privacy" className="hover:text-white">Privacy</Link>
+            <Link to="/terms" className="hover:text-white">Terms</Link>
             <Link to="/cancellation-policy" className="hover:text-white">Cancellation Policy</Link>
           </div>
         </div>

@@ -2,19 +2,27 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { User } from '@/types';
 import { apiRequest, getToken, setToken } from '@/services/api';
 
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  fullName: string;
+  phone?: string;
+  countryCode?: string;
+  role: 'CANDIDATE' | 'COMPANY' | 'PROVIDER';
+  companyName?: string;
+  industry?: string;
+  location?: string;
+  termsAccepted?: boolean;
+  privacyAccepted?: boolean;
+  marketingOptIn?: boolean;
+  interests?: string[];
+}
+
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
-  register: (payload: {
-    email: string;
-    password: string;
-    fullName: string;
-    role: 'CANDIDATE' | 'COMPANY' | 'PROVIDER';
-    companyName?: string;
-    industry?: string;
-    location?: string;
-  }) => Promise<User>;
+  login: (identifier: string, password: string, rememberDevice?: boolean) => Promise<User>;
+  register: (payload: RegisterPayload) => Promise<User>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -47,25 +55,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser();
   }, [refreshUser]);
 
-  const login = async (email: string, password: string) => {
+  const login = async (identifier: string, password: string, rememberDevice = false) => {
     const res = await apiRequest<{ user: User; token: string }>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ identifier, email: identifier.includes('@') ? identifier : undefined, password, rememberDevice }),
     });
     setToken(res.token);
     setUser(res.user);
     return res.user;
   };
 
-  const register = async (payload: {
-    email: string;
-    password: string;
-    fullName: string;
-    role: 'CANDIDATE' | 'COMPANY' | 'PROVIDER';
-    companyName?: string;
-    industry?: string;
-    location?: string;
-  }) => {
+  const register = async (payload: RegisterPayload) => {
     const res = await apiRequest<{ user: User; token: string }>('/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -76,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
     setToken(null);
     setUser(null);
   };

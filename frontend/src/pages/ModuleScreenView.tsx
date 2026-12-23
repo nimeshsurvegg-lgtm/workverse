@@ -36,7 +36,6 @@ export function ModuleScreenView({
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="cobalt">Screen {screenNumber}</Badge>
         <Badge variant="outline">{moduleName}</Badge>
         <span className={`inline-flex items-center gap-1 rounded-full border-2 border-ink px-2.5 py-0.5 text-[11px] font-extrabold ${statusMeta.cls}`}>
           <statusMeta.icon className="h-3.5 w-3.5" />

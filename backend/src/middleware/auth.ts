@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { UserRole } from '@prisma/client';
 import { verifyToken, JwtPayload } from '../utils/jwt';
 import { prisma } from '../utils/prisma';
+import { parseCookies, sha256 } from '../utils/authSecurity';
 
 export interface AuthRequest extends Request {
   user?: JwtPayload;
@@ -10,13 +11,26 @@ export interface AuthRequest extends Request {
 export async function authenticate(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const bearer = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    const cookies = parseCookies(req.headers.cookie);
+    const token = bearer || cookies.wv_session;
+
+    if (!token) {
       res.status(401).json({ error: 'Authentication required' });
       return;
     }
 
-    const token = authHeader.slice(7);
     const decoded = verifyToken(token);
+
+    // Check if session was explicitly revoked
+    const session = await prisma.userSession.findUnique({
+      where: { tokenHash: sha256(token) },
+      select: { revokedAt: true, expiresAt: true },
+    });
+    if (session && (session.revokedAt || session.expiresAt < new Date())) {
+      res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
+      return;
+    }
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
@@ -31,15 +45,17 @@ export async function authenticate(req: AuthRequest, res: Response, next: NextFu
     req.user = { userId: user.id, email: user.email, role: user.role };
     next();
   } catch {
-    res.status(401).json({ error: 'Invalid or expired token' });
+    res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
   }
 }
 
 export async function optionalAuth(req: AuthRequest, _res: Response, next: NextFunction): Promise<void> {
   try {
     const authHeader = req.headers.authorization;
-    if (authHeader?.startsWith('Bearer ')) {
-      const decoded = verifyToken(authHeader.slice(7));
+    const cookies = parseCookies(req.headers.cookie);
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : cookies.wv_session;
+    if (token) {
+      const decoded = verifyToken(token);
       req.user = decoded;
     }
   } catch {
