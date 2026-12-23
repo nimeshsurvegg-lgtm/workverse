@@ -66,7 +66,7 @@ export function FadeUp({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 'some' }}
       transition={{ duration: 0.38, delay, ease: EASE_OUT }}
-      className={className}
+      className={`min-w-0 ${className}`}
     >
       {children}
     </motion.div>
@@ -84,7 +84,7 @@ export function LiftCard({
     <motion.div
       whileHover={{ y: -4, transition: { duration: 0.18, ease: 'easeOut' } }}
       whileTap={{ scale: 0.99 }}
-      className={className}
+      className={`min-w-0 ${className}`}
     >
       {children}
     </motion.div>

@@ -262,45 +262,90 @@ export function SnowToggleButton() {
  */
 export function SeasonalBanner() {
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 'some' }}
         transition={{ duration: 0.42 }}
-        className="relative overflow-hidden rounded-3xl border-2 border-ink bg-gradient-to-r from-[#EFF6FF] via-white to-[#FEFCE8] px-6 py-5 shadow-brutal sm:px-8 sm:py-6"
+        className="relative overflow-hidden rounded-2xl border-2 border-ink bg-gradient-to-r from-[#EFF6FF] via-white to-[#FEFCE8] p-4 shadow-brutal-sm sm:rounded-3xl sm:px-8 sm:py-6 sm:shadow-brutal"
       >
         <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-blue-200/40 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-10 left-10 h-32 w-32 rounded-full bg-amber-200/35 blur-3xl" />
 
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
             <div className="flex shrink-0 items-end gap-1">
-              <FestiveTreeIcon className="h-14 w-14 drop-shadow-sm" />
-              <FestiveGiftIcon className="-ml-3 h-8 w-8" />
+              <FestiveTreeIcon className="h-11 w-11 drop-shadow-sm sm:h-14 sm:w-14" />
+              <FestiveGiftIcon className="-ml-2.5 h-7 w-7 sm:-ml-3 sm:h-8 sm:w-8" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-white/90 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1D4ED8]">
-                <Snowflake className="h-3 w-3" /> Merry Christmas &amp; Happy New Year
+                <Snowflake className="h-3 w-3 shrink-0" /> Merry Christmas &amp; Happy New Year
               </p>
-              <p className="mt-1.5 flex items-center gap-1.5 font-display text-base font-extrabold text-ink sm:text-xl">
-                <Sparkles className="h-4 w-4 text-amber-500" />
+              <p className="mt-1.5 font-display text-base font-extrabold leading-snug text-ink sm:text-xl">
                 Celebrate the season. Keep discovering what&apos;s next.
               </p>
-              <p className="mt-0.5 text-xs text-navy-700 sm:text-sm">
+              <p className="mt-0.5 text-xs leading-relaxed text-navy-700 sm:text-sm">
                 Find your next opportunity and your perfect winter workspace with WORKVERSE.
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 self-start sm:self-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-[#FFD43B] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-ink shadow-brutal-sm">
-              <Snowflake className="h-3.5 w-3.5" /> Winter Edition
+            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-[#FFD43B] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-ink shadow-brutal-sm sm:px-3.5 sm:py-1.5 sm:text-xs">
+              <Snowflake className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> Winter Edition
             </span>
           </div>
         </div>
       </motion.div>
     </section>
+  );
+}
+
+/**
+ * Large, elegant frosted evergreen tree watermark placed behind hero text.
+ */
+export function HeroBackdropTree({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 320 380"
+      fill="none"
+      aria-hidden="true"
+      className={`pointer-events-none select-none ${className}`}
+    >
+      {/* Soft ambient winter glow behind tree */}
+      <ellipse cx="160" cy="210" rx="130" ry="145" fill="#93C5FD" fillOpacity="0.16" />
+      {/* Golden star */}
+      <path
+        d="M160 12 L168 34 L191 35 L173 49 L179 71 L160 58 L141 71 L147 49 L129 35 L152 34 Z"
+        fill="#FFD43B"
+        fillOpacity="0.85"
+        stroke="#101828"
+        strokeOpacity="0.25"
+        strokeWidth="2"
+      />
+      {/* Layered frosted evergreen tiers */}
+      <path d="M160 66 L232 146 H88 Z" fill="#166534" fillOpacity="0.22" />
+      <path d="M160 112 L256 216 H64 Z" fill="#15803D" fillOpacity="0.2" />
+      <path d="M160 164 L280 290 H40 Z" fill="#14532D" fillOpacity="0.18" />
+      <path d="M160 220 L298 340 H22 Z" fill="#14532D" fillOpacity="0.14" />
+      {/* Snow-frosted branch highlights */}
+      <path d="M108 142 Q134 134 160 142 T212 142" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="6" strokeLinecap="round" />
+      <path d="M84 212 Q122 200 160 212 T236 212" stroke="#FFFFFF" strokeOpacity="0.82" strokeWidth="7" strokeLinecap="round" />
+      <path d="M60 286 Q110 272 160 286 T260 286" stroke="#FFFFFF" strokeOpacity="0.78" strokeWidth="8" strokeLinecap="round" />
+      <path d="M40 336 Q100 322 160 336 T280 336" stroke="#FFFFFF" strokeOpacity="0.75" strokeWidth="8" strokeLinecap="round" />
+      {/* Trunk */}
+      <rect x="142" y="340" width="36" height="32" rx="4" fill="#78350F" fillOpacity="0.25" />
+      {/* Twinkling fairy light dots */}
+      <circle cx="135" cy="126" r="5" fill="#FFD43B" className="animate-[wv-twinkle_2.6s_ease-in-out_infinite]" />
+      <circle cx="192" cy="168" r="5.5" fill="#60A5FA" className="animate-[wv-twinkle_3.1s_ease-in-out_infinite]" />
+      <circle cx="118" cy="238" r="5" fill="#DC2626" fillOpacity="0.65" className="animate-[wv-twinkle_2.4s_ease-in-out_infinite]" />
+      <circle cx="206" cy="264" r="6" fill="#FFD43B" className="animate-[wv-twinkle_2.9s_ease-in-out_infinite]" />
+      <circle cx="152" cy="306" r="5.5" fill="#2DD4BF" className="animate-[wv-twinkle_2.7s_ease-in-out_infinite]" />
+      <circle cx="96" cy="316" r="4.5" fill="#FFD43B" className="animate-[wv-twinkle_3.3s_ease-in-out_infinite]" />
+      <circle cx="228" cy="318" r="4.5" fill="#93C5FD" className="animate-[wv-twinkle_2.5s_ease-in-out_infinite]" />
+    </svg>
   );
 }
 

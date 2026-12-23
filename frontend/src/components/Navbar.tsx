@@ -81,13 +81,13 @@ export function Navbar() {
     <>
       <header className="sticky top-0 z-40 border-b-2 border-ink bg-cream-50/95 backdrop-blur-md">
         <FairyLightsBar />
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
           <div className="flex shrink-0 items-center gap-4">
-            <Link to="/" className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-ink bg-sticky text-ink shadow-brutal-sm">
+            <Link to="/" className="flex items-center gap-2 sm:gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-ink bg-sticky text-ink shadow-brutal-sm sm:h-9 sm:w-9">
                 <Sparkles className="h-4 w-4" />
               </div>
-              <span className="font-display text-xl font-extrabold tracking-tight text-ink">
+              <span className="font-display text-lg font-extrabold tracking-tight text-ink sm:text-xl">
                 WORK<span className="text-cobalt">VERSE</span>
               </span>
             </Link>
@@ -269,59 +269,100 @@ export function Navbar() {
             )}
           </div>
 
-          <button
-            type="button"
-            className="rounded-xl border-2 border-ink bg-white p-1.5 text-ink shadow-brutal-sm lg:hidden"
-            onClick={() => setMobileOpen((v) => !v)}
-            aria-label="Toggle menu"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            <SnowToggleButton />
+            <button
+              type="button"
+              className="rounded-xl border-2 border-ink bg-white p-1.5 text-ink shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-label="Toggle menu"
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         {mobileOpen && (
-          <div className="border-t-2 border-ink bg-cream-50 px-4 py-4 lg:hidden">
-            <div className="flex flex-col space-y-3 font-bold">
-              <Link to="/" onClick={() => setMobileOpen(false)} className="text-sm text-ink">Home</Link>
-              <Link to="/talent" onClick={() => setMobileOpen(false)} className="text-sm text-ink">Reverse Recruitment</Link>
-              <Link to="/workspaces" onClick={() => setMobileOpen(false)} className="text-sm text-ink">DeskShare</Link>
-              <Link to="/about" onClick={() => setMobileOpen(false)} className="text-sm text-ink">About</Link>
-              <Link to="/how-it-works" onClick={() => setMobileOpen(false)} className="text-sm text-ink">How It Works</Link>
-              <Link to="/pricing" onClick={() => setMobileOpen(false)} className="text-sm text-ink">Pricing</Link>
-              <Link to="/help" onClick={() => setMobileOpen(false)} className="text-sm text-ink">Help Centre</Link>
-              {user ? (
-                <>
-                  <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="text-sm text-cobalt">Dashboard</Link>
-                  <Button variant="outline" onClick={handleLogout} className="w-full justify-start">Sign Out</Button>
-                </>
-              ) : (
-                <div className="flex gap-2 pt-2">
-                  <Link to="/login" className="flex-1" onClick={() => setMobileOpen(false)}>
-                    <Button variant="outline" className="w-full">Sign In</Button>
+          <div className="border-t-2 border-ink bg-cream-50/98 px-4 py-4 shadow-brutal backdrop-blur-md lg:hidden">
+            <div className="flex flex-col gap-1.5 font-bold">
+              {[
+                { to: '/', label: 'Home' },
+                { to: '/talent', label: 'Reverse Recruitment' },
+                { to: '/workspaces', label: 'DeskShare' },
+                { to: '/about', label: 'About' },
+                { to: '/how-it-works', label: 'How It Works' },
+                { to: '/pricing', label: 'Pricing' },
+                { to: '/help', label: 'Help Centre' },
+              ].map((item) => {
+                const isActive =
+                  item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMobileOpen(false)}
+                    className={`rounded-xl border-2 px-3.5 py-2.5 text-sm transition-colors ${
+                      isActive
+                        ? 'border-ink bg-sticky text-ink shadow-brutal-sm'
+                        : 'border-transparent text-ink hover:border-ink/20 hover:bg-white'
+                    }`}
+                  >
+                    {item.label}
                   </Link>
-                  <Link to="/register" className="flex-1" onClick={() => setMobileOpen(false)}>
-                    <Button variant="sticky" className="w-full">Get Started</Button>
-                  </Link>
-                </div>
-              )}
+                );
+              })}
+
+              <div className="mt-2 border-t-2 border-dashed border-ink/15 pt-3">
+                {user ? (
+                  <div className="space-y-2">
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setMobileOpen(false)}
+                      className="block rounded-xl border-2 border-ink bg-cobalt px-3.5 py-2.5 text-center text-sm font-extrabold text-white shadow-brutal-sm"
+                    >
+                      Open Dashboard ({user.role})
+                    </Link>
+                    <Button variant="outline" onClick={handleLogout} className="w-full justify-center">
+                      <LogOut className="h-4 w-4" /> Sign Out
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <Link to="/login" onClick={() => setMobileOpen(false)}>
+                      <Button variant="outline" className="w-full">Sign In</Button>
+                    </Link>
+                    <Link to="/register" onClick={() => setMobileOpen(false)}>
+                      <Button variant="sticky" className="w-full">Get Started</Button>
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
       </header>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t-2 border-ink bg-cream-50 py-2 md:hidden">
-        <NavLink to="/" end className={({ isActive }) => `flex flex-col items-center gap-0.5 text-[11px] font-bold ${isActive ? 'text-cobalt' : 'text-ink'}`}>
-          <Home className="h-4 w-4" /> Home
-        </NavLink>
-        <NavLink to="/talent" className={({ isActive }) => `flex flex-col items-center gap-0.5 text-[11px] font-bold ${isActive ? 'text-cobalt' : 'text-ink'}`}>
-          <Briefcase className="h-4 w-4" /> Talent
-        </NavLink>
-        <NavLink to="/workspaces" className={({ isActive }) => `flex flex-col items-center gap-0.5 text-[11px] font-bold ${isActive ? 'text-cobalt' : 'text-ink'}`}>
-          <Building2 className="h-4 w-4" /> DeskShare
-        </NavLink>
-        <NavLink to={user ? '/dashboard' : '/login'} className={({ isActive }) => `flex flex-col items-center gap-0.5 text-[11px] font-bold ${isActive ? 'text-cobalt' : 'text-ink'}`}>
-          <LayoutDashboard className="h-4 w-4" /> {user ? 'Dashboard' : 'Sign In'}
-        </NavLink>
+      <nav className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t-2 border-ink bg-cream-50/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-4px_14px_rgba(16,24,40,0.08)] backdrop-blur-md md:hidden">
+        {[
+          { to: '/', label: 'Home', icon: Home, end: true },
+          { to: '/talent', label: 'Talent', icon: Briefcase, end: false },
+          { to: '/workspaces', label: 'DeskShare', icon: Building2, end: false },
+          { to: user ? '/dashboard' : '/login', label: user ? 'Dashboard' : 'Sign In', icon: LayoutDashboard, end: false },
+        ].map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={({ isActive }) =>
+              `flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-extrabold transition-colors ${
+                isActive ? 'bg-sticky/70 text-ink border border-ink/20' : 'text-slate-600'
+              }`
+            }
+          >
+            <item.icon className="h-4 w-4" />
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
       </nav>
     </>
   );

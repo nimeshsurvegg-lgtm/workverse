@@ -22,20 +22,22 @@ export async function authenticate(req: AuthRequest, res: Response, next: NextFu
 
     const decoded = verifyToken(token);
 
-    // Check if session was explicitly revoked
-    const session = await prisma.userSession.findUnique({
-      where: { tokenHash: sha256(token) },
-      select: { revokedAt: true, expiresAt: true },
-    });
+    // Run session revocation check and user status lookup in parallel (halves DB round-trip latency)
+    const [session, user] = await Promise.all([
+      prisma.userSession.findUnique({
+        where: { tokenHash: sha256(token) },
+        select: { revokedAt: true, expiresAt: true },
+      }),
+      prisma.user.findUnique({
+        where: { id: decoded.userId },
+        select: { id: true, email: true, role: true, isActive: true },
+      }),
+    ]);
+
     if (session && (session.revokedAt || session.expiresAt < new Date())) {
       res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
       return;
     }
-
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: { id: true, email: true, role: true, isActive: true },
-    });
 
     if (!user || !user.isActive) {
       res.status(401).json({ error: 'Account is inactive or not found' });
