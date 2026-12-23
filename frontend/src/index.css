@@ -80,3 +80,20 @@
     background-position: -200% 0;
   }
 }
+
+@keyframes wv-twinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[wv-twinkle"] {
+    animation: none !important;
+  }
+}

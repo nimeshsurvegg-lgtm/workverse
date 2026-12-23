@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
+import { WinterFooterAccent, FestiveTreeIcon, FestiveGiftIcon } from '@/components/WinterTheme';
 
 const FOOTER_COLUMNS = [
   {
@@ -51,7 +52,8 @@ const FOOTER_COLUMNS = [
 
 export function Footer() {
   return (
-    <footer className="border-t-2 border-ink bg-ink text-cream-100">
+    <footer className="relative border-t-2 border-ink bg-ink text-cream-100">
+      <WinterFooterAccent />
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-xs shrink-0 space-y-4">
@@ -71,6 +73,13 @@ export function Footer() {
               and Pune. Emerging platform — demo payment &amp; verification flows are clearly
               labelled.
             </p>
+            <div className="flex items-end gap-2 pt-1">
+              <FestiveTreeIcon className="h-11 w-11" />
+              <FestiveGiftIcon className="h-7 w-7" />
+              <span className="pb-1 text-[11px] font-bold text-[#FFD43B]">
+                Season&apos;s Greetings from WORKVERSE
+              </span>
+            </div>
           </div>
 
           <div className="grid flex-1 grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-6">

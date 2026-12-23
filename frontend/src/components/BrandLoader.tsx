@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import { Snowflake, Sparkles } from 'lucide-react';
 
 interface BrandLoaderProps {
   /** Minimum display duration in ms on initial boot */
   durationMs?: number;
 }
 
-export function BrandLoader({ durationMs = 1150 }: BrandLoaderProps) {
+export function BrandLoader({ durationMs = 650 }: BrandLoaderProps) {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
@@ -76,11 +76,13 @@ export function BrandLoader({ durationMs = 1150 }: BrandLoaderProps) {
             transition={{ delay: 0.14, duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
             className="mt-5 text-center"
           >
-            <p className="font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-              WORK<span className="text-[#1D4ED8]">VERSE</span>
+            <p className="inline-flex items-center gap-1.5 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+              <Snowflake className="h-5 w-5 text-[#93C5FD]" aria-hidden="true" />
+              <span>WORK<span className="text-[#1D4ED8]">VERSE</span></span>
+              <Snowflake className="h-5 w-5 text-[#93C5FD]" aria-hidden="true" />
             </p>
             <p className="mt-1 text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
-              Talent · Workspaces · Connected
+              Talent · Workspaces · Winter Edition
             </p>
           </motion.div>
 

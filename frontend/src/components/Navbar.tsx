@@ -17,6 +17,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { apiRequest } from '@/services/api';
 import { NotificationItem } from '@/types';
+import { FairyLightsBar, SnowToggleButton } from '@/components/WinterTheme';
 
 export function Navbar() {
   const { user, logout } = useAuth();
@@ -79,6 +80,7 @@ export function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b-2 border-ink bg-cream-50/95 backdrop-blur-md">
+        <FairyLightsBar />
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex shrink-0 items-center gap-4">
             <Link to="/" className="flex items-center gap-2.5">
@@ -173,6 +175,7 @@ export function Navbar() {
           </div>
 
           <div className="hidden items-center gap-2.5 md:flex">
+            <SnowToggleButton />
             {user ? (
               <>
                 <div className="relative">
