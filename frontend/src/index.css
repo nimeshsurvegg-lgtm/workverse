@@ -50,3 +50,33 @@
   z-index: 10;
   font-family: 'Inter', sans-serif;
 }
+
+@keyframes wv-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[wv-marquee"] {
+    animation: none !important;
+  }
+}
+
+.wv-shimmer {
+  background: linear-gradient(90deg, #f3ede0 0%, #ffffff 45%, #f3ede0 90%);
+  background-size: 220% 100%;
+  animation: wv-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes wv-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

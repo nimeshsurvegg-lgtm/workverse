@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, Building2, ChevronDown, LayoutDashboard, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
+import { Briefcase, Building2, ChevronDown, LayoutDashboard, LogOut, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
 export function ContextSwitcher() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -72,6 +72,18 @@ export function ContextSwitcher() {
             className="mt-1 w-full rounded-xl border-t border-ink/15 px-2.5 pt-2 pb-1 text-left text-[11px] font-bold text-cobalt hover:underline"
           >
             View all memberships →
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              logout();
+              navigate('/login');
+            }}
+            className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-ink/15 px-2.5 py-2 text-left text-xs font-extrabold text-red-700 transition-colors hover:bg-red-50"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            <span>Sign Out</span>
           </button>
         </div>
       )}

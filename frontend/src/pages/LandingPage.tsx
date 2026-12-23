@@ -27,6 +27,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { HubMarquee } from '@/components/CoolEffects';
 import {
   AnimatedAccordionBody,
   EASE_OUT,
@@ -383,6 +384,8 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      <HubMarquee />
 
       {/* SECTION 02 — TWO CONNECTED MARKETPLACES */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

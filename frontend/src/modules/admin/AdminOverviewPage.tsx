@@ -13,6 +13,7 @@ import { AdminShell } from './AdminShell';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { AnimatedCounter } from '@/components/CoolEffects';
 
 interface KpiItem {
   value: number;
@@ -192,9 +193,10 @@ export function AdminOverviewPage() {
                     )}
                   </div>
                   <p className="mt-2 font-display text-2xl font-extrabold text-navy-900">
-                    {meta.currency
-                      ? `₹${item.value.toLocaleString('en-IN')}`
-                      : item.value.toLocaleString('en-IN')}
+                    <AnimatedCounter
+                      value={item.value}
+                      prefix={meta.currency ? '₹' : ''}
+                    />
                   </p>
                   <p className="mt-1 text-[11px] text-slate-500">{item.description}</p>
                 </Card>

@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { QrCodeDisplay } from '@/components/QrCodeDisplay';
+import { HoloTiltCard } from '@/components/CoolEffects';
 
 interface BookingRow {
   id: string;
@@ -218,7 +219,7 @@ export function QrAccessPassPage() {
       {!booking ? (
         <Card className="p-8 text-center text-sm text-slate-500">Loading access pass…</Card>
       ) : (
-        <Card className="mx-auto max-w-md border-2 border-navy-900 bg-white p-6 text-center space-y-4">
+        <HoloTiltCard className="mx-auto max-w-md rounded-2xl border-2 border-navy-900 bg-white p-6 text-center shadow-[5px_5px_0_#101828] space-y-4">
           <div className="flex items-center justify-between">
             <Badge variant="navy">WORKVERSE ACCESS PASS</Badge>
             <Badge variant={booking.accessRevoked || booking.status === 'CANCELLED' ? 'destructive' : 'success'}>
@@ -235,7 +236,7 @@ export function QrAccessPassPage() {
             <QrCodeDisplay value={code} size={180} />
           </div>
           <p className="font-mono text-xs font-bold tracking-wider text-navy-900">{code}</p>
-        </Card>
+        </HoloTiltCard>
       )}
     </SupportingShell>
   );

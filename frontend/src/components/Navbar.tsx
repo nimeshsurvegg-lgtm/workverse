@@ -89,27 +89,6 @@ export function Navbar() {
                 WORK<span className="text-cobalt">VERSE</span>
               </span>
             </Link>
-
-            <div className="hidden items-center rounded-full border-2 border-ink bg-cream-100 p-0.5 shadow-brutal-sm 2xl:flex">
-              <Link
-                to="/talent"
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all ${
-                  isRecruitment ? 'bg-sticky text-ink' : 'text-ink hover:bg-cream-200'
-                }`}
-              >
-                <Briefcase className="h-3.5 w-3.5" />
-                Recruitment
-              </Link>
-              <Link
-                to="/workspaces"
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all ${
-                  isDeskShare ? 'bg-cobalt text-white' : 'text-ink hover:bg-cream-200'
-                }`}
-              >
-                <Building2 className="h-3.5 w-3.5" />
-                DeskShare
-              </Link>
-            </div>
           </div>
 
           <nav className="hidden items-center gap-2.5 lg:flex xl:gap-3.5">

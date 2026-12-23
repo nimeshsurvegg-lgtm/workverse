@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Bell, HelpCircle, ShieldCheck, UserCog } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 
@@ -48,14 +49,21 @@ export function SettingsShell({ screenNumber, title, subtitle, actions, children
             <Link
               key={item.to}
               to={item.to}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-xl border-2 px-3.5 py-2 text-xs font-bold transition-all ${
+              className={`relative inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-xl border-2 px-3.5 py-2 text-xs font-bold transition-colors ${
                 active
-                  ? 'border-navy-900 bg-navy-900 text-white shadow-[3px_3px_0_#1D4ED8]'
+                  ? 'border-navy-900 text-white'
                   : 'border-navy-900 bg-cream-50 text-navy-900 hover:bg-sticky-300'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{item.label}</span>
+              {active && (
+                <motion.span
+                  layoutId="settings-nav-active-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 bg-navy-900 shadow-[3px_3px_0_#1D4ED8]"
+                />
+              )}
+              <Icon className="relative z-10 h-3.5 w-3.5" />
+              <span className="relative z-10">{item.label}</span>
             </Link>
           );
         })}
