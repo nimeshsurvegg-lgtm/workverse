@@ -504,7 +504,7 @@ export function WorkspaceDetailPage() {
         </div>
 
         {/* Sticky Booking Panel */}
-        <div>
+        <div id="reserve-desk-panel" className="scroll-mt-20">
           <Card className="sticky top-24 p-6">
             <h3 className="font-display text-xl font-extrabold text-ink">Reserve Your Desk</h3>
             <p className="mt-1 text-xs font-medium text-slate-500">
@@ -613,6 +613,34 @@ export function WorkspaceDetailPage() {
           </Card>
         </div>
       </div>
+
+      {/* Mobile Quick-Jump Booking Bar (above bottom nav) */}
+      {selectedListing && !confirmed && (
+        <div className="fixed bottom-16 left-3 right-3 z-30 flex items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-cream-50/95 px-4 py-2.5 shadow-brutal backdrop-blur-md lg:hidden">
+          <div className="min-w-0">
+            <p className="truncate text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+              {selectedDeskId
+                ? `Desk ${floorDesks.find((d) => d.id === selectedDeskId)?.code || 'Selected'}`
+                : selectedListing.title}
+            </p>
+            <p className="font-display text-base font-extrabold text-ink">
+              {formatCurrency(estimatedTotal, selectedListing.currency || 'INR')}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="sticky"
+            size="sm"
+            onClick={() => {
+              document
+                .getElementById('reserve-desk-panel')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          >
+            Book Slot ↓
+          </Button>
+        </div>
+      )}
 
       <BookingConfirmationModal booking={confirmed} onClose={() => setConfirmed(null)} />
     </div>
