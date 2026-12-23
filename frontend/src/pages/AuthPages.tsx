@@ -71,9 +71,17 @@ export function LoginPage() {
   const [resetLoading, setResetLoading] = useState(false);
 
   const routeAfterLogin = (role: string) => {
-    if (fromPath) return fromPath;
-    if (role === 'ADMIN') return '/admin';
-    return '/dashboard';
+    const allowedFrom =
+      fromPath &&
+      ((role === 'ADMIN' && fromPath.startsWith('/admin')) ||
+        (role === 'COMPANY' && (fromPath.startsWith('/company') || fromPath.startsWith('/recruiter'))) ||
+        (role === 'PROVIDER' && fromPath.startsWith('/provider')) ||
+        (role === 'CANDIDATE' && (fromPath.startsWith('/candidate') || fromPath.startsWith('/deskshare'))));
+    if (allowedFrom && fromPath) return fromPath;
+    if (role === 'ADMIN') return '/admin/dashboard';
+    if (role === 'COMPANY') return '/company/dashboard';
+    if (role === 'PROVIDER') return '/provider/dashboard';
+    return '/candidate/dashboard';
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
