@@ -76,48 +76,24 @@ export async function getDashboardOverview(req: AuthRequest, res: Response): Pro
   try {
     const { from, to, prevFrom, prevTo, label } = parseDateRange(req);
 
-    const [
-      totalUsers,
-      usersInPeriod,
-      usersPrevPeriod,
-      activeCandidates,
-      activeRecruiters,
-      verifiedCompanies,
-      totalCompanies,
-      verifiedProviders,
-      publishedWorkspaces,
-      pendingWorkspaces,
-      pendingCompanies,
-      totalBookings,
-      bookingsInPeriod,
-      bookingsPrevPeriod,
-      completedBookings,
-      cancelledBookings,
-      openReports,
-      openDisputes,
-      paymentsAll,
-      paymentsInPeriod,
-      paymentsPrevPeriod,
-      refundedBookings,
-      invitationsTotal,
-      invitationsScheduled,
-      invitationsCompleted,
-      shortlistsTotal,
-      eventsTotal,
-      eventRegsTotal,
-      totalDesks,
-    ] = await Promise.all([
+    const [totalUsers, usersInPeriod, usersPrevPeriod, activeCandidates, activeRecruiters] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { createdAt: { gte: from, lte: to } } }),
       prisma.user.count({ where: { createdAt: { gte: prevFrom, lte: prevTo } } }),
       prisma.candidateProfile.count({ where: { openToWork: true, user: { isActive: true } } }),
       prisma.user.count({ where: { role: 'COMPANY', isActive: true } }),
+    ]);
+
+    const [verifiedCompanies, totalCompanies, verifiedProviders, publishedWorkspaces, pendingWorkspaces, pendingCompanies] = await Promise.all([
       prisma.company.count({ where: { isVerified: true } }),
       prisma.company.count(),
       prisma.user.count({ where: { role: 'PROVIDER', isVerified: true } }),
       prisma.workspace.count({ where: { isVerified: true, isActive: true } }),
       prisma.workspace.count({ where: { isVerified: false } }),
       prisma.company.count({ where: { isVerified: false } }),
+    ]);
+
+    const [totalBookings, bookingsInPeriod, bookingsPrevPeriod, completedBookings, cancelledBookings, openReports, openDisputes] = await Promise.all([
       prisma.booking.count(),
       prisma.booking.count({ where: { createdAt: { gte: from, lte: to } } }),
       prisma.booking.count({ where: { createdAt: { gte: prevFrom, lte: prevTo } } }),
@@ -125,6 +101,9 @@ export async function getDashboardOverview(req: AuthRequest, res: Response): Pro
       prisma.booking.count({ where: { status: { in: ['CANCELLED', 'REFUNDED'] } } }),
       prisma.report.count({ where: { status: 'OPEN' } }),
       prisma.dispute.count({ where: { status: { in: ['OPEN', 'PROVIDER_RESPONDED'] } } }),
+    ]);
+
+    const [paymentsAll, paymentsInPeriod, paymentsPrevPeriod, refundedBookings] = await Promise.all([
       prisma.payment.findMany({ select: { amount: true, status: true, provider: true, createdAt: true } }),
       prisma.payment.findMany({
         where: { createdAt: { gte: from, lte: to } },
@@ -139,6 +118,9 @@ export async function getDashboardOverview(req: AuthRequest, res: Response): Pro
         _sum: { refundAmount: true },
         _count: { id: true },
       }),
+    ]);
+
+    const [invitationsTotal, invitationsScheduled, invitationsCompleted, shortlistsTotal, eventsTotal, eventRegsTotal, totalDesks] = await Promise.all([
       prisma.interviewInvitation.count(),
       prisma.interviewInvitation.count({ where: { status: { in: ['SCHEDULED', 'ACCEPTED'] } } }),
       prisma.interviewInvitation.count({ where: { status: 'COMPLETED' } }),
@@ -287,6 +269,14 @@ export async function getDashboardOverview(req: AuthRequest, res: Response): Pro
       });
     }
 
+    const [
+      pendingChangeRequestsCount,
+      restrictedUsersCount,
+    ] = await Promise.all([
+      prisma.companyChangeRequest.count({ where: { status: 'PENDING_ADMIN_APPROVAL' } }),
+      prisma.userRestriction.count({ where: { status: { in: ['ACTIVE', 'UNDER_APPEAL'] } } }),
+    ]);
+
     res.json({
       range: label,
       from,
@@ -295,6 +285,7 @@ export async function getDashboardOverview(req: AuthRequest, res: Response): Pro
       refreshedAt: new Date().toISOString(),
       kpis: {
         totalUsers: { value: totalUsers, changePct: pctChange(usersInPeriod, usersPrevPeriod), description: 'All registered platform accounts.' },
+        restrictedUsers: { value: restrictedUsersCount, changePct: null, description: 'Users with active restrictions or appeals.' },
         activeCandidates: { value: activeCandidates, changePct: null, description: 'Candidates with active account and open-to-work profile.' },
         activeRecruiters: { value: activeRecruiters, changePct: null, description: 'Active company/recruiter accounts.' },
         verifiedCompanies: { value: verifiedCompanies, changePct: null, description: `${verifiedCompanies} of ${totalCompanies} companies verified.` },
@@ -304,7 +295,8 @@ export async function getDashboardOverview(req: AuthRequest, res: Response): Pro
         completedBookings: { value: completedBookings, changePct: null, description: 'Bookings checked out or completed.' },
         grossPaymentVolume: { value: roundInr(grossPaymentVolume), changePct: pctChange(periodGpv, prevGpv), description: 'Gross value across all non-cancelled transactions (includes DEMO).' },
         platformRevenue: { value: platformRevenueCollected, changePct: null, description: `Live collected commission (${settings.bookingFeePercent}% of PAID transactions only).` },
-        pendingVerifications: { value: pendingCompanies + pendingWorkspaces, changePct: null, description: 'Companies and workspaces awaiting approval.' },
+        pendingVerifications: { value: pendingCompanies + pendingWorkspaces + pendingChangeRequestsCount, changePct: null, description: 'Companies, workspaces, and change requests awaiting approval.' },
+        pendingChangeRequests: { value: pendingChangeRequestsCount, changePct: null, description: 'Material company identity updates awaiting Admin review.' },
         openComplaints: { value: openReports + openDisputes, changePct: null, description: 'Open reports and active booking disputes.' },
       },
       activitySeries,
@@ -1181,5 +1173,332 @@ export async function exportAdminReport(req: AuthRequest, res: Response): Promis
     res.send([header, ...rows].join('\n'));
   } catch {
     res.status(500).json({ error: 'Failed to export report' });
+  }
+}
+
+// ============================================================
+// COMPANY CHANGE REQUESTS & CAPABILITY-SPECIFIC APPROVALS
+// ============================================================
+const ALLOWED_MATERIAL_COMPANY_FIELDS = new Set([
+  'name',
+  'legalName',
+  'registeredAddress',
+  'officialEmail',
+  'contactPhone',
+  'registrationRef',
+  'website',
+  'location',
+]);
+
+export async function listCompanyChangeRequests(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    const status = String(req.query.status || '').trim();
+    const where = status ? { status } : {};
+    const requests = await prisma.companyChangeRequest.findMany({
+      where,
+      include: {
+        company: { select: { id: true, name: true, location: true, verificationStatus: true, recruitmentStatus: true, providerStatus: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+    res.json({ requests });
+  } catch {
+    res.status(500).json({ error: 'Failed to load company change requests' });
+  }
+}
+
+export async function decideCompanyChangeRequest(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    const id = String(req.params.id);
+    const { decision, decisionNote } = req.body as { decision: 'APPROVE' | 'REJECT' | 'INFO_REQUIRED'; decisionNote?: string };
+    if (!['APPROVE', 'REJECT', 'INFO_REQUIRED'].includes(decision)) {
+      res.status(400).json({ error: 'Invalid decision. Use APPROVE, REJECT, or INFO_REQUIRED.' });
+      return;
+    }
+    if ((decision === 'REJECT' || decision === 'INFO_REQUIRED') && (!decisionNote || !decisionNote.trim())) {
+      res.status(400).json({ error: 'A clear decision reason is required when rejecting or requesting more info.' });
+      return;
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const cr = await tx.companyChangeRequest.findUnique({ where: { id } });
+      if (!cr) return null;
+
+      const newStatus = decision === 'APPROVE' ? 'APPROVED' : decision === 'REJECT' ? 'REJECTED' : 'INFO_REQUIRED';
+      const updatedCr = await tx.companyChangeRequest.update({
+        where: { id },
+        data: {
+          status: newStatus,
+          reviewerId: req.user!.userId,
+          decisionNote: decisionNote?.trim() || null,
+          reviewedAt: new Date(),
+        },
+      });
+
+      if (decision === 'APPROVE' && ALLOWED_MATERIAL_COMPANY_FIELDS.has(cr.fieldName)) {
+        await tx.company.update({
+          where: { id: cr.companyId },
+          data: { [cr.fieldName]: cr.proposedValue },
+        });
+      }
+
+      return updatedCr;
+    });
+
+    if (!result) {
+      res.status(404).json({ error: 'Change request not found' });
+      return;
+    }
+
+    await recordAuditEvent({
+      actorId: req.user!.userId,
+      actorRole: req.user!.role,
+      action: `COMPANY_CHANGE_${decision}`,
+      targetType: 'COMPANY_CHANGE_REQUEST',
+      targetId: result.id,
+      sourceModule: 'VERIFICATION',
+      reason: decisionNote || `${result.fieldName}: ${result.oldValue ?? '(empty)'} -> ${result.proposedValue}`,
+    });
+
+    // Notify company owner(s)
+    const owners = await prisma.companyMember.findMany({ where: { companyId: result.companyId, isOwner: true }, select: { userId: true } });
+    for (const o of owners) {
+      await createNotification({
+        userId: o.userId,
+        type: 'VERIFICATION',
+        title: `Company Change ${decision === 'APPROVE' ? 'Approved' : decision === 'REJECT' ? 'Rejected' : 'Needs Info'}`,
+        message: `Field "${result.fieldName}" update was ${result.status.replace(/_/g, ' ')}.${decisionNote ? ` Note: ${decisionNote}` : ''}`,
+        link: '/company/profile',
+      }).catch(() => {});
+    }
+
+    res.json({ request: result });
+  } catch {
+    res.status(500).json({ error: 'Failed to decide change request' });
+  }
+}
+
+export async function decideCompanyCapability(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    const id = String(req.params.id);
+    const { capability, decision, note } = req.body as {
+      capability: 'RECRUITMENT' | 'WORKSPACE_PROVIDER' | 'BOTH';
+      decision: 'APPROVE' | 'REJECT' | 'INFO_REQUIRED' | 'SUSPEND';
+      note?: string;
+    };
+    if (!['RECRUITMENT', 'WORKSPACE_PROVIDER', 'BOTH'].includes(capability)) {
+      res.status(400).json({ error: 'Invalid capability' });
+      return;
+    }
+    if (!['APPROVE', 'REJECT', 'INFO_REQUIRED', 'SUSPEND'].includes(decision)) {
+      res.status(400).json({ error: 'Invalid decision' });
+      return;
+    }
+    if (decision !== 'APPROVE' && (!note || !note.trim())) {
+      res.status(400).json({ error: 'Reason note is required for non-approval decisions.' });
+      return;
+    }
+
+    const mappedStatus =
+      decision === 'APPROVE' ? 'APPROVED' : decision === 'REJECT' ? 'REJECTED' : decision === 'SUSPEND' ? 'SUSPENDED' : 'INFORMATION_REQUIRED';
+
+    const updateData: Record<string, unknown> = {
+      verificationNotes: note?.trim() || undefined,
+      assignedReviewerId: req.user!.userId,
+    };
+    if (capability === 'RECRUITMENT' || capability === 'BOTH') {
+      updateData.recruitmentStatus = mappedStatus;
+    }
+    if (capability === 'WORKSPACE_PROVIDER' || capability === 'BOTH') {
+      updateData.providerStatus = mappedStatus;
+    }
+    if (decision === 'APPROVE') {
+      updateData.isVerified = true;
+      updateData.verificationStatus = 'APPROVED';
+    } else if (decision === 'SUSPEND') {
+      updateData.isVerified = false;
+      updateData.verificationStatus = 'SUSPENDED';
+    } else if (decision === 'REJECT') {
+      updateData.verificationStatus = 'REJECTED';
+    } else {
+      updateData.verificationStatus = 'ADDITIONAL_INFORMATION_REQUIRED';
+    }
+
+    const company = await prisma.company.update({ where: { id }, data: updateData });
+
+    await recordAuditEvent({
+      actorId: req.user!.userId,
+      actorRole: req.user!.role,
+      action: `COMPANY_CAPABILITY_${decision}`,
+      targetType: 'COMPANY',
+      targetId: company.id,
+      sourceModule: 'VERIFICATION',
+      reason: `Capability=${capability}. ${note || ''}`.trim(),
+    });
+
+    const owners = await prisma.companyMember.findMany({ where: { companyId: company.id, isOwner: true }, select: { userId: true } });
+    for (const o of owners) {
+      await createNotification({
+        userId: o.userId,
+        type: 'VERIFICATION',
+        title: `${capability.replace(/_/g, ' ')} ${mappedStatus.replace(/_/g, ' ')}`,
+        message: `${company.name}: ${note || `Decision updated to ${mappedStatus}.`}`,
+        link: '/company/profile',
+      }).catch(() => {});
+    }
+
+    res.json({ company });
+  } catch {
+    res.status(500).json({ error: 'Failed to update company capability status' });
+  }
+}
+
+// ============================================================
+// GRANULAR USER RESTRICTIONS (MODULE 5)
+// ============================================================
+export async function listUserRestrictions(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    const userId = String(req.query.userId || '').trim();
+    const status = String(req.query.status || '').trim();
+    const restrictions = await prisma.userRestriction.findMany({
+      where: {
+        ...(userId ? { userId } : {}),
+        ...(status ? { status } : {}),
+      },
+      include: {
+        user: { select: { id: true, fullName: true, email: true, role: true, accountStatus: true } },
+        admin: { select: { id: true, fullName: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+    res.json({ restrictions });
+  } catch {
+    res.status(500).json({ error: 'Failed to load user restrictions' });
+  }
+}
+
+export async function createUserRestriction(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    const userId = String(req.params.id);
+    const { scope, restrictionType, reasonCategory, explanation, evidenceRef, endsAt } = req.body as {
+      scope: 'GLOBAL' | 'BOOKING' | 'RECRUITMENT' | 'PROVIDER' | 'MESSAGING';
+      restrictionType: 'WARNING' | 'CAPABILITY_RESTRICT' | 'TEMP_SUSPEND' | 'PERM_DEACTIVATE';
+      reasonCategory: string;
+      explanation: string;
+      evidenceRef?: string;
+      endsAt?: string | null;
+    };
+
+    if (!reasonCategory?.trim() || !explanation?.trim()) {
+      res.status(400).json({ error: 'Reason category and explanation are required.' });
+      return;
+    }
+
+    const restriction = await prisma.$transaction(async (tx) => {
+      const created = await tx.userRestriction.create({
+        data: {
+          userId,
+          adminId: req.user!.userId,
+          scope: scope || 'GLOBAL',
+          restrictionType: restrictionType || 'CAPABILITY_RESTRICT',
+          reasonCategory: reasonCategory.trim(),
+          explanation: explanation.trim(),
+          evidenceRef: evidenceRef?.trim() || null,
+          endsAt: endsAt ? new Date(endsAt) : null,
+          status: 'ACTIVE',
+        },
+      });
+
+      if (restrictionType === 'TEMP_SUSPEND' || restrictionType === 'PERM_DEACTIVATE') {
+        await tx.user.update({
+          where: { id: userId },
+          data: {
+            isActive: false,
+            accountStatus: restrictionType === 'PERM_DEACTIVATE' ? 'PERMANENTLY_SUSPENDED' : 'TEMPORARILY_SUSPENDED',
+            suspendedUntil: endsAt ? new Date(endsAt) : null,
+            suspensionReason: explanation.trim(),
+          },
+        });
+        await tx.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      }
+      return created;
+    });
+
+    await recordAuditEvent({
+      actorId: req.user!.userId,
+      actorRole: req.user!.role,
+      action: `USER_RESTRICTION_${restriction.restrictionType}`,
+      targetType: 'USER',
+      targetId: userId,
+      sourceModule: 'USER_GOVERNANCE',
+      severity: restriction.restrictionType === 'WARNING' ? 'INFO' : 'WARNING',
+      reason: `[${restriction.scope}] ${restriction.reasonCategory}: ${restriction.explanation}`,
+    });
+
+    await createNotification({
+      userId,
+      type: 'SYSTEM',
+      title: `Account Restriction Notice (${restriction.scope})`,
+      message: `${restriction.reasonCategory}: ${restriction.explanation}`,
+      link: '/settings/account',
+    }).catch(() => {});
+
+    res.status(201).json({ restriction });
+  } catch {
+    res.status(500).json({ error: 'Failed to apply user restriction' });
+  }
+}
+
+export async function restoreUserRestriction(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    const id = String(req.params.id);
+    const { note } = req.body as { note?: string };
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const r = await tx.userRestriction.findUnique({ where: { id } });
+      if (!r) return null;
+      const lifted = await tx.userRestriction.update({
+        where: { id },
+        data: { status: 'RESTORED', resolvedById: req.user!.userId, resolvedAt: new Date() },
+      });
+      if (r.restrictionType === 'TEMP_SUSPEND' || r.restrictionType === 'PERM_DEACTIVATE') {
+        const remaining = await tx.userRestriction.count({
+          where: {
+            userId: r.userId,
+            id: { not: id },
+            status: 'ACTIVE',
+            restrictionType: { in: ['TEMP_SUSPEND', 'PERM_DEACTIVATE'] },
+          },
+        });
+        if (remaining === 0) {
+          await tx.user.update({
+            where: { id: r.userId },
+            data: { isActive: true, accountStatus: 'ACTIVE', suspendedUntil: null, suspensionReason: null },
+          });
+        }
+      }
+      return lifted;
+    });
+
+    if (!updated) {
+      res.status(404).json({ error: 'Restriction not found' });
+      return;
+    }
+
+    await recordAuditEvent({
+      actorId: req.user!.userId,
+      actorRole: req.user!.role,
+      action: 'USER_RESTRICTION_RESTORED',
+      targetType: 'USER',
+      targetId: updated.userId,
+      sourceModule: 'USER_GOVERNANCE',
+      reason: note || `Restriction ${id} lifted`,
+    });
+
+    res.json({ restriction: updated });
+  } catch {
+    res.status(500).json({ error: 'Failed to restore restriction' });
   }
 }

@@ -50,6 +50,10 @@ export function AdminUsersPage() {
   const [suspendReason, setSuspendReason] = useState('');
   const [suspendCategory, setSuspendCategory] = useState('POLICY_VIOLATION');
   const [durationDays, setDurationDays] = useState('');
+  const [restrictScope, setRestrictScope] = useState<'GLOBAL' | 'BOOKING' | 'RECRUITMENT' | 'PROVIDER' | 'MESSAGING'>('BOOKING');
+  const [restrictType, setRestrictType] = useState<'WARNING' | 'CAPABILITY_RESTRICT' | 'TEMP_SUSPEND'>('CAPABILITY_RESTRICT');
+  const [restrictReason, setRestrictReason] = useState('');
+  const [userRestrictions, setUserRestrictions] = useState<Array<{ id: string; scope: string; restrictionType: string; reasonCategory: string; explanation: string; status: string; createdAt: string }>>([]);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -69,8 +73,39 @@ export function AdminUsersPage() {
   }, [roleFilter]);
 
   const openDetail = async (id: string) => {
-    const res = await apiRequest<UserDetailResponse>(`/admin/users/${id}`);
+    const [res, restRes] = await Promise.all([
+      apiRequest<UserDetailResponse>(`/admin/users/${id}`),
+      apiRequest<{ restrictions: typeof userRestrictions }>(`/admin/restrictions?userId=${id}`).catch(() => ({ restrictions: [] })),
+    ]);
     setDetail(res);
+    setUserRestrictions(restRes.restrictions || []);
+  };
+
+  const handleApplyRestriction = async (userId: string) => {
+    if (restrictReason.trim().length < 5) return;
+    await apiRequest(`/admin/users/${userId}/restrict`, {
+      method: 'POST',
+      body: JSON.stringify({
+        scope: restrictScope,
+        restrictionType: restrictType,
+        reasonCategory: 'POLICY_VIOLATION',
+        explanation: restrictReason.trim(),
+      }),
+    });
+    setRestrictReason('');
+    setNotice(`Applied ${restrictScope} restriction (${restrictType}).`);
+    openDetail(userId);
+    loadUsers();
+  };
+
+  const handleLiftRestriction = async (restrictionId: string, userId: string) => {
+    await apiRequest(`/admin/restrictions/${restrictionId}/restore`, {
+      method: 'POST',
+      body: JSON.stringify({ note: 'Restriction lifted via Admin Console.' }),
+    });
+    setNotice('Restriction restored.');
+    openDetail(userId);
+    loadUsers();
   };
 
   const handleSuspend = async () => {
@@ -349,6 +384,66 @@ export function AdminUsersPage() {
                     ))
                   )}
                 </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-cream-50 p-3 space-y-2">
+                <h3 className="font-bold uppercase tracking-wider text-slate-600">Granular Capability Restriction</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={restrictScope}
+                    onChange={(e) => setRestrictScope(e.target.value as typeof restrictScope)}
+                    className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                  >
+                    <option value="BOOKING">BOOKING</option>
+                    <option value="RECRUITMENT">RECRUITMENT</option>
+                    <option value="PROVIDER">PROVIDER</option>
+                    <option value="MESSAGING">MESSAGING</option>
+                    <option value="GLOBAL">GLOBAL</option>
+                  </select>
+                  <select
+                    value={restrictType}
+                    onChange={(e) => setRestrictType(e.target.value as typeof restrictType)}
+                    className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                  >
+                    <option value="CAPABILITY_RESTRICT">Restrict Capability</option>
+                    <option value="WARNING">Warning</option>
+                    <option value="TEMP_SUSPEND">Temp Suspend</option>
+                  </select>
+                </div>
+                <Input
+                  placeholder="Required explanation (min 5 chars)..."
+                  value={restrictReason}
+                  onChange={(e) => setRestrictReason(e.target.value)}
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={restrictReason.trim().length < 5}
+                  onClick={() => handleApplyRestriction(detail.user.id)}
+                >
+                  Apply Restriction
+                </Button>
+                {userRestrictions.length > 0 && (
+                  <div className="mt-2 space-y-1.5 pt-2 border-t border-slate-200">
+                    {userRestrictions.map((r) => (
+                      <div key={r.id} className="flex items-start justify-between gap-2 rounded-lg border bg-white p-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap gap-1">
+                            <Badge variant={r.status === 'ACTIVE' ? 'warning' : 'success'}>{r.status}</Badge>
+                            <Badge variant="outline">{r.scope}</Badge>
+                            <Badge variant="outline">{r.restrictionType}</Badge>
+                          </div>
+                          <p className="mt-1 text-slate-600">{r.explanation}</p>
+                        </div>
+                        {r.status === 'ACTIVE' && (
+                          <Button size="sm" variant="outline" onClick={() => handleLiftRestriction(r.id, detail.user.id)}>
+                            Restore
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div>

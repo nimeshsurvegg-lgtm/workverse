@@ -186,20 +186,85 @@ export async function updateCompanyProfile(req: AuthRequest, res: Response): Pro
     res.status(403).json({ error: 'Active company membership required.' });
     return;
   }
-  const { name, industry, size, website, description, location } = req.body;
+  const {
+    name,
+    legalName,
+    registeredAddress,
+    officialEmail,
+    contactPhone,
+    registrationRef,
+    industry,
+    size,
+    website,
+    description,
+    location,
+    changeReason,
+  } = req.body;
+
+  const existing = membership.company;
+  const materialFields: Record<string, string | null | undefined> = {
+    name: name !== undefined ? String(name).trim() : undefined,
+    legalName: legalName !== undefined ? String(legalName).trim() : undefined,
+    registeredAddress: registeredAddress !== undefined ? String(registeredAddress).trim() : undefined,
+    officialEmail: officialEmail !== undefined ? String(officialEmail).trim() : undefined,
+    contactPhone: contactPhone !== undefined ? String(contactPhone).trim() : undefined,
+    registrationRef: registrationRef !== undefined ? String(registrationRef).trim() : undefined,
+    website: website !== undefined ? (website ? String(website).trim() : '') : undefined,
+    location: location !== undefined ? String(location).trim() : undefined,
+  };
+
+  const pendingChanges: Array<{ fieldName: string; oldValue: string | null; proposedValue: string }> = [];
+  for (const [fieldName, proposed] of Object.entries(materialFields)) {
+    if (!proposed) continue;
+    const currentVal = (existing as Record<string, unknown>)[fieldName];
+    const oldStr = currentVal === null || currentVal === undefined ? null : String(currentVal);
+    if (proposed !== (oldStr ?? '') && proposed.length > 0) {
+      pendingChanges.push({ fieldName, oldValue: oldStr, proposedValue: proposed });
+    }
+  }
+
+  const createdChangeRequests = await prisma.$transaction(async (tx) => {
+    const reqs = [];
+    for (const ch of pendingChanges) {
+      const cr = await tx.companyChangeRequest.create({
+        data: {
+          companyId: existing.id,
+          submittedById: req.user!.userId,
+          fieldName: ch.fieldName,
+          oldValue: ch.oldValue,
+          proposedValue: ch.proposedValue,
+          reason: changeReason ? String(changeReason).trim() : 'Material company identity update',
+          status: 'PENDING_ADMIN_APPROVAL',
+        },
+      });
+      reqs.push(cr);
+    }
+    return reqs;
+  });
+
+  // Only low-risk operational fields update immediately; material identity fields wait for Admin approval
   const updated = await prisma.company.update({
     where: { id: membership.companyId },
     data: {
-      ...(name ? { name: String(name).trim() } : {}),
       ...(industry ? { industry: String(industry).trim() } : {}),
       ...(size ? { size: String(size).trim() } : {}),
-      ...(website !== undefined ? { website: website ? String(website).trim() : null } : {}),
       ...(description ? { description: String(description).trim() } : {}),
-      ...(location ? { location: String(location).trim() } : {}),
     },
   });
-  await logSecurityEvent(req.user.userId, 'COMPANY_PROFILE_UPDATED', { companyId: updated.id });
-  res.json({ company: updated });
+
+  await logSecurityEvent(req.user.userId, 'COMPANY_PROFILE_UPDATED', {
+    companyId: updated.id,
+    pendingChangeCount: createdChangeRequests.length,
+  });
+
+  res.json({
+    company: updated,
+    pendingChangeRequests: createdChangeRequests,
+    message:
+      createdChangeRequests.length > 0
+        ? `Operational details saved. ${createdChangeRequests.length} material identity change(s) submitted for Admin approval; current approved values remain active until approved.`
+        : 'Company profile updated.',
+  });
 }
 
 /* ============================================================

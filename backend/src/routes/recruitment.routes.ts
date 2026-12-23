@@ -28,7 +28,7 @@ import {
   inviteCompanyMember,
   removeCompanyMember,
 } from '../controllers/recruitment.controller';
-import { authenticate, optionalAuth, requireRole } from '../middleware/auth';
+import { authenticate, enforceNotRestricted, forbidAdminAction, optionalAuth, requireRole } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import {
   candidateProfileSchema,
@@ -49,40 +49,41 @@ router.get('/candidates/:id', optionalAuth, getCandidateById);
 router.put(
   '/candidates/me',
   authenticate,
-  requireRole('CANDIDATE', 'ADMIN'),
+  requireRole('CANDIDATE'),
+  enforceNotRestricted('RECRUITMENT'),
   validate(candidateProfileSchema),
   upsertCandidateProfile
 );
 router.get('/skills', listSkills);
 
-router.get('/company/me', authenticate, requireRole('COMPANY', 'ADMIN'), getMyCompany);
-router.put('/company/me', authenticate, requireRole('COMPANY', 'ADMIN'), validate(companySchema), upsertMyCompany);
-router.post('/company/roles', authenticate, requireRole('COMPANY', 'ADMIN'), validate(jobRoleSchema), createJobRole);
-router.delete('/company/roles/:id', authenticate, requireRole('COMPANY', 'ADMIN'), deleteJobRole);
+router.get('/company/me', authenticate, requireRole('COMPANY'), getMyCompany);
+router.put('/company/me', authenticate, requireRole('COMPANY'), enforceNotRestricted('RECRUITMENT'), validate(companySchema), upsertMyCompany);
+router.post('/company/roles', authenticate, requireRole('COMPANY'), enforceNotRestricted('RECRUITMENT'), validate(jobRoleSchema), createJobRole);
+router.delete('/company/roles/:id', authenticate, requireRole('COMPANY'), enforceNotRestricted('RECRUITMENT'), deleteJobRole);
 
-router.get('/invitations', authenticate, listInvitations);
-router.post('/invitations', authenticate, requireRole('COMPANY', 'ADMIN'), validate(createInvitationSchema), sendInvitation);
-router.patch('/invitations/:id', authenticate, validate(updateInvitationStatusSchema), updateInvitationStatus);
+router.get('/invitations', authenticate, forbidAdminAction('viewing private interview invitations'), listInvitations);
+router.post('/invitations', authenticate, requireRole('COMPANY'), enforceNotRestricted('RECRUITMENT'), validate(createInvitationSchema), sendInvitation);
+router.patch('/invitations/:id', authenticate, forbidAdminAction('accepting or rejecting interview invitations'), enforceNotRestricted('RECRUITMENT'), validate(updateInvitationStatusSchema), updateInvitationStatus);
 
-router.get('/shortlist', authenticate, requireRole('COMPANY', 'ADMIN'), listShortlist);
-router.post('/shortlist', authenticate, requireRole('COMPANY', 'ADMIN'), validate(shortlistSchema), addToShortlist);
-router.delete('/shortlist/:candidateId', authenticate, requireRole('COMPANY', 'ADMIN'), removeFromShortlist);
+router.get('/shortlist', authenticate, requireRole('COMPANY'), listShortlist);
+router.post('/shortlist', authenticate, requireRole('COMPANY'), enforceNotRestricted('RECRUITMENT'), validate(shortlistSchema), addToShortlist);
+router.delete('/shortlist/:candidateId', authenticate, requireRole('COMPANY'), enforceNotRestricted('RECRUITMENT'), removeFromShortlist);
 
-router.get('/pipeline', authenticate, requireRole('COMPANY', 'ADMIN'), getPipeline);
-router.put('/pipeline/:candidateId', authenticate, requireRole('COMPANY', 'ADMIN'), validate(pipelineStageSchema), upsertPipelineStage);
+router.get('/pipeline', authenticate, requireRole('COMPANY'), getPipeline);
+router.put('/pipeline/:candidateId', authenticate, requireRole('COMPANY'), enforceNotRestricted('RECRUITMENT'), validate(pipelineStageSchema), upsertPipelineStage);
 
 router.get('/companies', listPublicCompanies);
-router.get('/blocked-companies', authenticate, requireRole('CANDIDATE', 'ADMIN'), listBlockedCompanies);
-router.post('/blocked-companies', authenticate, requireRole('CANDIDATE', 'ADMIN'), validate(blockCompanySchema), blockCompany);
-router.delete('/blocked-companies/:companyId', authenticate, requireRole('CANDIDATE', 'ADMIN'), unblockCompany);
+router.get('/blocked-companies', authenticate, requireRole('CANDIDATE'), listBlockedCompanies);
+router.post('/blocked-companies', authenticate, requireRole('CANDIDATE'), validate(blockCompanySchema), blockCompany);
+router.delete('/blocked-companies/:companyId', authenticate, requireRole('CANDIDATE'), unblockCompany);
 
-router.get('/invitations/:id/messages', authenticate, listInvitationMessages);
-router.post('/invitations/:id/messages', authenticate, validate(messageSchema), sendInvitationMessage);
-router.post('/skills/:skillId/verify', authenticate, requireRole('CANDIDATE', 'ADMIN'), verifyCandidateSkill);
-router.get('/suggestions', authenticate, requireRole('CANDIDATE', 'ADMIN'), getCandidateSuggestions);
+router.get('/invitations/:id/messages', authenticate, forbidAdminAction('reading private interview messages'), listInvitationMessages);
+router.post('/invitations/:id/messages', authenticate, forbidAdminAction('sending interview messages'), enforceNotRestricted('MESSAGING'), validate(messageSchema), sendInvitationMessage);
+router.post('/skills/:skillId/verify', authenticate, requireRole('CANDIDATE'), verifyCandidateSkill);
+router.get('/suggestions', authenticate, requireRole('CANDIDATE'), getCandidateSuggestions);
 
-router.get('/company/team', authenticate, requireRole('COMPANY', 'ADMIN'), listCompanyTeam);
-router.post('/company/team', authenticate, requireRole('COMPANY', 'ADMIN'), inviteCompanyMember);
-router.delete('/company/team/:memberId', authenticate, requireRole('COMPANY', 'ADMIN'), removeCompanyMember);
+router.get('/company/team', authenticate, requireRole('COMPANY'), listCompanyTeam);
+router.post('/company/team', authenticate, requireRole('COMPANY'), inviteCompanyMember);
+router.delete('/company/team/:memberId', authenticate, requireRole('COMPANY'), removeCompanyMember);
 
 export default router;

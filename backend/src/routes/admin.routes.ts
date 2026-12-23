@@ -34,6 +34,12 @@ import {
   getAuditEvents,
   verifyAuditChain,
   exportAdminReport,
+  listCompanyChangeRequests,
+  decideCompanyChangeRequest,
+  decideCompanyCapability,
+  listUserRestrictions,
+  createUserRestriction,
+  restoreUserRestriction,
 } from '../controllers/adminModule9.controller';
 import { authenticate, requireRole } from '../middleware/auth';
 import { validate } from '../middleware/validate';
@@ -62,10 +68,18 @@ router.patch('/users/:id/toggle', toggleUserStatus);
 // Screen 55 — Companies & Providers
 router.get('/businesses', listAdminBusinesses);
 router.post('/businesses/:id/decision', decideBusinessVerification);
+router.post('/companies/:id/capability-decision', decideCompanyCapability);
+router.get('/change-requests', listCompanyChangeRequests);
+router.post('/change-requests/:id/decide', decideCompanyChangeRequest);
 router.get('/companies', listCompanies);
 router.patch('/companies/:id/verify', verifyCompany);
 router.get('/workspaces', listAllWorkspaces);
 router.patch('/workspaces/:id/verify', verifyWorkspace);
+
+// Granular User Restrictions (Module 5)
+router.get('/restrictions', listUserRestrictions);
+router.post('/users/:id/restrict', createUserRestriction);
+router.post('/restrictions/:id/restore', restoreUserRestriction);
 
 // Screen 56 — Marketplace Moderation
 router.get('/moderation/overview', getModerationOverview);

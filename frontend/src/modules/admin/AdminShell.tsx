@@ -3,9 +3,11 @@ import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Activity,
+  BarChart3,
   Building2,
   CreditCard,
   FileSearch,
+  Settings,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -14,11 +16,13 @@ import { Badge } from '@/components/ui/Badge';
 
 const ADMIN_NAV = [
   { to: '/admin/dashboard', label: 'Overview', icon: Activity, screen: '53' },
+  { to: '/admin/analytics', label: 'Analytics & Reports', icon: BarChart3, screen: '53B' },
   { to: '/admin/users', label: 'Users', icon: Users, screen: '54' },
   { to: '/admin/organizations', label: 'Companies & Providers', icon: Building2, screen: '55' },
   { to: '/admin/moderation', label: 'Moderation', icon: ShieldAlert, screen: '56' },
   { to: '/admin/finance', label: 'Financial Ops', icon: CreditCard, screen: '57' },
-  { to: '/admin/audit-logs', label: 'Reports & Audit', icon: FileSearch, screen: '58' },
+  { to: '/admin/audit-logs', label: 'Audit Logs', icon: FileSearch, screen: '58' },
+  { to: '/admin/settings', label: 'Platform Settings', icon: Settings, screen: '58B' },
 ];
 
 interface AdminShellProps {

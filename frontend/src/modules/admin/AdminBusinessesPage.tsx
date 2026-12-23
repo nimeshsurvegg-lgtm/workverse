@@ -13,8 +13,23 @@ interface CompanyRow {
   location: string;
   isVerified: boolean;
   verificationStatus: string;
+  recruitmentStatus?: string;
+  providerStatus?: string;
   verificationNotes?: string | null;
   _count: { members: number; invitations: number; workspaces: number };
+}
+
+interface ChangeRequestRow {
+  id: string;
+  companyId: string;
+  fieldName: string;
+  oldValue: string | null;
+  proposedValue: string;
+  reason: string | null;
+  status: string;
+  decisionNote: string | null;
+  createdAt: string;
+  company: { id: string; name: string; location: string; verificationStatus: string };
 }
 
 interface WorkspaceRow {
@@ -30,9 +45,10 @@ interface WorkspaceRow {
 }
 
 export function AdminBusinessesPage() {
-  const [tab, setTab] = useState<'COMPANIES' | 'WORKSPACES'>('COMPANIES');
+  const [tab, setTab] = useState<'COMPANIES' | 'WORKSPACES' | 'CHANGES'>('COMPANIES');
   const [companies, setCompanies] = useState<CompanyRow[]>([]);
   const [workspaces, setWorkspaces] = useState<WorkspaceRow[]>([]);
+  const [changeRequests, setChangeRequests] = useState<ChangeRequestRow[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [decisionTarget, setDecisionTarget] = useState<{
     id: string;
@@ -43,9 +59,28 @@ export function AdminBusinessesPage() {
   const [note, setNote] = useState('');
 
   const load = async () => {
-    const res = await apiRequest<{ companies: CompanyRow[]; workspaces: WorkspaceRow[] }>('/admin/businesses');
+    const [res, crRes] = await Promise.all([
+      apiRequest<{ companies: CompanyRow[]; workspaces: WorkspaceRow[] }>('/admin/businesses'),
+      apiRequest<{ requests: ChangeRequestRow[] }>('/admin/change-requests').catch(() => ({ requests: [] })),
+    ]);
     setCompanies(res.companies);
     setWorkspaces(res.workspaces);
+    setChangeRequests(crRes.requests || []);
+  };
+
+  const handleChangeDecision = async (cr: ChangeRequestRow, decision: 'APPROVE' | 'REJECT' | 'INFO_REQUIRED') => {
+    let decisionNote = '';
+    if (decision !== 'APPROVE') {
+      const promptRes = window.prompt(`Reason for ${decision} (${cr.company.name} — ${cr.fieldName}):`);
+      if (!promptRes || !promptRes.trim()) return;
+      decisionNote = promptRes.trim();
+    }
+    await apiRequest(`/admin/change-requests/${cr.id}/decide`, {
+      method: 'POST',
+      body: JSON.stringify({ decision, decisionNote }),
+    });
+    setNotice(`Change request for ${cr.company.name} (${cr.fieldName}) marked ${decision}.`);
+    load();
   };
 
   useEffect(() => {
@@ -84,7 +119,7 @@ export function AdminBusinessesPage() {
         </div>
       )}
 
-      <div className="mb-5 flex gap-2">
+      <div className="mb-5 flex flex-wrap gap-2">
         <Button
           size="sm"
           variant={tab === 'COMPANIES' ? 'navy' : 'outline'}
@@ -99,9 +134,60 @@ export function AdminBusinessesPage() {
         >
           Workspace Providers ({workspaces.length})
         </Button>
+        <Button
+          size="sm"
+          variant={tab === 'CHANGES' ? 'navy' : 'outline'}
+          onClick={() => setTab('CHANGES')}
+        >
+          <ShieldAlert className="h-3.5 w-3.5" /> Change Requests ({changeRequests.filter((r) => r.status === 'PENDING_ADMIN_APPROVAL').length} pending)
+        </Button>
       </div>
 
       <div className="grid gap-4">
+        {tab === 'CHANGES' && (
+          changeRequests.length === 0 ? (
+            <Card className="border-2 border-navy-900 bg-white p-8 text-center text-sm text-slate-600">
+              No company material change requests submitted yet.
+            </Card>
+          ) : (
+            changeRequests.map((cr) => (
+              <Card key={cr.id} className="border-2 border-navy-900 bg-white p-5">
+                <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-display text-base font-bold text-navy-900">{cr.company.name}</h2>
+                      <Badge variant={cr.status === 'APPROVED' ? 'success' : cr.status === 'PENDING_ADMIN_APPROVAL' ? 'warning' : 'outline'}>
+                        {cr.status}
+                      </Badge>
+                      <Badge variant="outline">Field: {cr.fieldName}</Badge>
+                    </div>
+                    <p className="text-xs text-slate-700">
+                      <span className="font-bold text-slate-500">Current:</span>{' '}
+                      <span className="line-through text-slate-500">{cr.oldValue || '(empty)'}</span>{' '}
+                      <span className="mx-1 font-bold text-navy-900">→</span>{' '}
+                      <span className="font-bold text-emerald-800">{cr.proposedValue}</span>
+                    </p>
+                    {cr.reason && <p className="text-xs text-slate-500">Reason: {cr.reason}</p>}
+                    {cr.decisionNote && <p className="text-xs italic text-slate-500">Admin Note: {cr.decisionNote}</p>}
+                  </div>
+                  {cr.status === 'PENDING_ADMIN_APPROVAL' && (
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="navy" onClick={() => handleChangeDecision(cr, 'APPROVE')}>
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => handleChangeDecision(cr, 'INFO_REQUIRED')}>
+                        <ShieldAlert className="h-3.5 w-3.5" /> Request Info
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => handleChangeDecision(cr, 'REJECT')}>
+                        <XCircle className="h-3.5 w-3.5" /> Reject
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            ))
+          )
+        )}
         {tab === 'COMPANIES' &&
           companies.map((c) => (
             <Card key={c.id} className="border-2 border-navy-900 bg-white p-5">
@@ -112,6 +198,16 @@ export function AdminBusinessesPage() {
                     <Badge variant={c.isVerified ? 'success' : 'warning'}>
                       {c.verificationStatus}
                     </Badge>
+                    {c.recruitmentStatus && (
+                      <Badge variant={c.recruitmentStatus === 'APPROVED' ? 'success' : 'outline'}>
+                        Recruitment: {c.recruitmentStatus}
+                      </Badge>
+                    )}
+                    {c.providerStatus && c.providerStatus !== 'NOT_REQUESTED' && (
+                      <Badge variant={c.providerStatus === 'APPROVED' ? 'success' : 'outline'}>
+                        Provider: {c.providerStatus}
+                      </Badge>
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-slate-600">
                     {c.industry} · {c.location} · {c._count.members} members · {c._count.workspaces} spaces

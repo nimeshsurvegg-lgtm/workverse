@@ -168,6 +168,8 @@ model User {
   consents            UserConsent[]
   onboardingProgress  OnboardingProgress[]
   securityEvents      SecurityEvent[]
+  restrictionsReceived UserRestriction[]      @relation("RestrictedUser")
+  restrictionsIssued   UserRestriction[]      @relation("RestrictionAdmin")
 
   @@index([role])
   @@index([email])
@@ -252,23 +254,33 @@ model Company {
   location         String
   workspaceCredits   Float    @default(5000)
   isVerified         Boolean  @default(false)
-  verificationStatus String   @default("SUBMITTED") // NOT_SUBMITTED, SUBMITTED, UNDER_REVIEW, ADDITIONAL_INFORMATION_REQUIRED, APPROVED, REJECTED, SUSPENDED, REVOKED
+  verificationStatus String   @default("PENDING_ADMIN_REVIEW") // PENDING_ADMIN_REVIEW, NOT_SUBMITTED, SUBMITTED, UNDER_REVIEW, ADDITIONAL_INFORMATION_REQUIRED, APPROVED, REJECTED, SUSPENDED, REVOKED
+  recruitmentStatus  String   @default("PENDING_ADMIN_REVIEW") // NOT_REQUESTED, PENDING_ADMIN_REVIEW, APPROVED, REJECTED, SUSPENDED, INFORMATION_REQUIRED
+  providerStatus     String   @default("NOT_REQUESTED") // NOT_REQUESTED, PENDING_ADMIN_REVIEW, APPROVED, REJECTED, SUSPENDED, INFORMATION_REQUIRED
+  legalName          String?
+  orgType            String?
+  registeredAddress  String?
+  officialEmail      String?
+  contactPhone       String?
+  registrationRef    String?
   verificationNotes  String?
   assignedReviewerId String?
   createdAt          DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  members     CompanyMember[]
-  jobRoles    JobRole[]
-  invitations InterviewInvitation[]
-  workspaces  Workspace[]
-  shortlists  ShortlistedCandidate[]
-  pipeline    HiringPipeline[]
-  blockedBy   BlockedCompany[]
-  events      Event[]
+  members        CompanyMember[]
+  jobRoles       JobRole[]
+  invitations    InterviewInvitation[]
+  workspaces     Workspace[]
+  shortlists     ShortlistedCandidate[]
+  pipeline       HiringPipeline[]
+  blockedBy      BlockedCompany[]
+  events         Event[]
+  changeRequests CompanyChangeRequest[]
 
   @@index([isVerified])
   @@index([location])
+  @@index([verificationStatus])
 }
 
 model CompanyMember {
@@ -1347,4 +1359,50 @@ model FloorPlanVersion {
 
   @@unique([workspaceId, version])
   @@index([workspaceId, status])
+}
+
+model CompanyChangeRequest {
+  id            String    @id @default(uuid())
+  companyId     String
+  submittedById String
+  fieldName     String
+  oldValue      String?
+  proposedValue String
+  reason        String?
+  status        String    @default("PENDING_ADMIN_APPROVAL") // PENDING_ADMIN_APPROVAL, APPROVED, REJECTED, INFO_REQUIRED
+  reviewerId    String?
+  decisionNote  String?
+  reviewedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, status])
+  @@index([status, createdAt])
+}
+
+model UserRestriction {
+  id              String    @id @default(uuid())
+  userId          String
+  adminId         String
+  scope           String    @default("GLOBAL") // GLOBAL, BOOKING, RECRUITMENT, PROVIDER, MESSAGING
+  restrictionType String    @default("CAPABILITY_RESTRICT") // WARNING, CAPABILITY_RESTRICT, TEMP_SUSPEND, PERM_DEACTIVATE
+  reasonCategory  String
+  explanation     String
+  evidenceRef     String?
+  startsAt        DateTime  @default(now())
+  endsAt          DateTime?
+  status          String    @default("ACTIVE") // ACTIVE, UNDER_APPEAL, RESTORED, TERMINATED
+  appealNote      String?
+  resolvedById    String?
+  resolvedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user  User @relation("RestrictedUser", fields: [userId], references: [id], onDelete: Cascade)
+  admin User @relation("RestrictionAdmin", fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([scope, status])
 }

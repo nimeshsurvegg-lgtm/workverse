@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { PageTransition } from '@/components/MotionPrimitives';
+import { apiRequest } from '@/services/api';
 import {
   BarChart3,
   Bell,
@@ -31,26 +32,70 @@ export function DashboardLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [activeCaps, setActiveCaps] = useState<{ candidate: boolean; deskshare: boolean }>({
+    candidate: true,
+    deskshare: true,
+  });
+
+  useEffect(() => {
+    if (!user || user.role !== 'CANDIDATE') return;
+    apiRequest<{ capabilities: Array<{ key: string; status: string }> }>('/auth/capabilities')
+      .then((res) => {
+        const map = new Map((res.capabilities || []).map((c) => [c.key, c.status]));
+        const candStatus = map.get('CANDIDATE');
+        const dsStatus = map.get('WORKSPACE_CUSTOMER');
+        setActiveCaps({
+          candidate: candStatus !== 'SUSPENDED',
+          deskshare: dsStatus !== 'SUSPENDED',
+        });
+      })
+      .catch(() => {});
+  }, [user, location.pathname]);
 
   const handleLogout = () => {
     logout();
     navigate('/');
   };
 
-  const mainNav = [
-    { to: '/candidate/dashboard', label: 'Overview', icon: LayoutDashboard },
-    { to: '/candidate/profile', label: 'My Profile', icon: Briefcase },
-    { to: '/candidate/preferences', label: 'Career Preferences', icon: ShieldCheck },
-    { to: '/candidate/resume', label: 'Resume & Portfolio', icon: FileText },
-    { to: '/candidate/invitations', label: 'Invitations', icon: Calendar },
-    { to: '/candidate/activity', label: 'Career Activity', icon: BarChart3 },
-    { to: '/candidate/messages', label: 'Messages & Discover', icon: MessageSquare },
-    { to: '/deskshare', label: 'DeskShare Marketplace', icon: Building2 },
-    { to: '/deskshare/my-bookings', label: 'My Bookings & Passes', icon: QrCode },
-  ];
+  const isAdmin = user?.role === 'ADMIN';
+  const isCandidate = user?.role === 'CANDIDATE';
+  const isCompany = user?.role === 'COMPANY';
+  const isProvider = user?.role === 'PROVIDER';
 
-  const businessNav = [
-    ...(user?.role === 'COMPANY' || user?.role === 'ADMIN'
+  const mainNav = isCandidate
+    ? [
+        ...(activeCaps.candidate
+          ? [
+              { to: '/candidate/dashboard', label: 'Overview', icon: LayoutDashboard },
+              { to: '/candidate/profile', label: 'My Profile', icon: Briefcase },
+              { to: '/candidate/preferences', label: 'Career Preferences', icon: ShieldCheck },
+              { to: '/candidate/resume', label: 'Resume & Portfolio', icon: FileText },
+              { to: '/candidate/invitations', label: 'Invitations', icon: Calendar },
+              { to: '/candidate/activity', label: 'Career Activity', icon: BarChart3 },
+              { to: '/candidate/messages', label: 'Messages & Discover', icon: MessageSquare },
+            ]
+          : []),
+        ...(activeCaps.deskshare
+          ? [
+              { to: '/deskshare', label: 'DeskShare Marketplace', icon: Building2 },
+              { to: '/deskshare/my-bookings', label: 'My Bookings & Passes', icon: QrCode },
+            ]
+          : []),
+      ]
+    : [];
+
+  const businessNav = isAdmin
+    ? [
+        { to: '/admin/dashboard', label: 'Admin Overview', icon: ShieldCheck },
+        { to: '/admin/analytics', label: 'Analytics & Reports', icon: BarChart3 },
+        { to: '/admin/users', label: 'User Management', icon: Users },
+        { to: '/admin/organizations', label: 'Company Verification', icon: Building2 },
+        { to: '/admin/moderation', label: 'Marketplace Moderation', icon: FileText },
+        { to: '/admin/finance', label: 'Finance & Bookings', icon: Wallet },
+        { to: '/admin/audit-logs', label: 'Audit Logs', icon: Layers },
+        { to: '/admin/settings', label: 'Platform Settings', icon: Settings },
+      ]
+    : isCompany
       ? [
           { to: '/company/dashboard', label: 'Company Overview', icon: Building2 },
           { to: '/company/profile', label: 'Company Profile', icon: FileText },
@@ -62,32 +107,31 @@ export function DashboardLayout() {
           { to: '/recruiter/shortlists', label: 'Shortlists', icon: FileText },
           { to: '/recruiter/interviews', label: 'Interviews', icon: Calendar },
           { to: '/recruiter/pipeline', label: 'Hiring Pipeline', icon: Layers },
-          { to: '/recruiter/analytics', label: 'Analytics', icon: BarChart3 },
+          { to: '/recruiter/analytics', label: 'Recruitment Analytics', icon: BarChart3 },
           { to: '/recruiter/messages', label: 'Recruiter Messages', icon: MessageSquare },
           { to: '/recruiter/team-settings', label: 'Team & Settings', icon: Settings },
         ]
-      : []),
-    ...(user?.role === 'PROVIDER' || user?.role === 'COMPANY' || user?.role === 'ADMIN'
-      ? [
-          { to: '/provider/dashboard', label: 'Provider Overview', icon: LayoutDashboard },
-          { to: '/provider/listings', label: 'Workspace Listings', icon: Building2 },
-          { to: '/provider/listings/new', label: 'Add Workspace', icon: Sparkles },
-          { to: '/provider/inventory', label: 'Inventory & Floor Maps', icon: Layers },
-          { to: '/provider/pricing-availability', label: 'Availability & Pricing', icon: Calendar },
-          { to: '/provider/bookings', label: 'Bookings', icon: FileText },
-          { to: '/provider/check-in', label: 'Check-In & Access', icon: QrCode },
-          { to: '/provider/operations', label: 'Ops, Visitors & Parking', icon: ShieldCheck },
-          { to: '/provider/analytics', label: 'Analytics & Reviews', icon: BarChart3 },
-        ]
-      : []),
-    ...(user?.role === 'ADMIN'
-      ? [
-          { to: '/admin/dashboard', label: 'Admin Console', icon: ShieldCheck },
-          { to: '/admin/organizations', label: 'KYC & Verifications', icon: FileText },
-          { to: '/admin/finance', label: 'Finance & Disputes', icon: Wallet },
-        ]
-      : []),
-  ];
+      : isProvider
+        ? [
+            { to: '/provider/dashboard', label: 'Provider Overview', icon: LayoutDashboard },
+            { to: '/provider/listings', label: 'Workspace Listings', icon: Building2 },
+            { to: '/provider/listings/new', label: 'Add Workspace', icon: Sparkles },
+            { to: '/provider/inventory', label: 'Inventory & Floor Maps', icon: Layers },
+            { to: '/provider/pricing-availability', label: 'Availability & Pricing', icon: Calendar },
+            { to: '/provider/bookings', label: 'Bookings', icon: FileText },
+            { to: '/provider/check-in', label: 'Check-In & Access', icon: QrCode },
+            { to: '/provider/operations', label: 'Ops, Visitors & Parking', icon: ShieldCheck },
+            { to: '/provider/analytics', label: 'Analytics & Reviews', icon: BarChart3 },
+          ]
+        : [];
+
+  const businessSectionTitle = isAdmin
+    ? 'Platform Governance'
+    : isCompany
+      ? 'Company & Recruitment'
+      : isProvider
+        ? 'Workspace Provider'
+        : 'Business & Ops';
 
   const systemNav = [
     { to: '/notifications', label: 'Notifications', icon: Bell },
@@ -119,7 +163,7 @@ export function DashboardLayout() {
 
   return (
     <div className="flex min-h-screen bg-cream-50">
-      <aside className="hidden w-64 shrink-0 flex-col border-r-2 border-ink bg-white p-4 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r-2 border-ink bg-white p-4 lg:flex">
         <Link to="/" className="flex items-center gap-2.5 border-b-2 border-dashed border-ink/20 px-2 pb-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-ink bg-sticky text-ink shadow-brutal-sm">
             <Sparkles className="h-4 w-4" />
@@ -135,8 +179,8 @@ export function DashboardLayout() {
         </Link>
 
         <nav className="mt-4 flex-1 space-y-4 overflow-y-auto pr-1" aria-label="Dashboard navigation">
-          {renderNavSection('Main Workspace', mainNav)}
-          {businessNav.length > 0 && renderNavSection('Business & Ops', businessNav)}
+          {mainNav.length > 0 && renderNavSection('Candidate & DeskShare', mainNav)}
+          {businessNav.length > 0 && renderNavSection(businessSectionTitle, businessNav)}
           {renderNavSection('Account & Support', systemNav)}
         </nav>
 
@@ -187,9 +231,9 @@ export function DashboardLayout() {
         </header>
 
         {drawerOpen && (
-          <div className="max-h-[75vh] overflow-y-auto border-b-2 border-ink bg-white p-4 space-y-4 lg:hidden">
-            {renderNavSection('Main Workspace', mainNav, () => setDrawerOpen(false))}
-            {businessNav.length > 0 && renderNavSection('Business & Ops', businessNav, () => setDrawerOpen(false))}
+          <div className="fixed inset-x-0 top-14 z-40 max-h-[calc(100vh-3.5rem)] overflow-y-auto border-b-2 border-ink bg-white p-4 space-y-4 shadow-brutal lg:hidden">
+            {mainNav.length > 0 && renderNavSection('Candidate & DeskShare', mainNav, () => setDrawerOpen(false))}
+            {businessNav.length > 0 && renderNavSection(businessSectionTitle, businessNav, () => setDrawerOpen(false))}
             {renderNavSection('Account & Support', systemNav, () => setDrawerOpen(false))}
           </div>
         )}
@@ -200,7 +244,7 @@ export function DashboardLayout() {
         >
           Skip to main content
         </a>
-        <main id="main-content" className="flex-1">
+        <main id="main-content" className="min-w-0 flex-1 overflow-x-clip pb-6">
           <PageTransition key={location.pathname}>
             <Outlet />
           </PageTransition>

@@ -19,14 +19,26 @@ export function ContextSwitcher() {
 
   if (!user) return null;
 
-  const contexts = [
-    { label: 'Candidate', sub: 'Profile & Invitations', path: '/candidate/dashboard', icon: Briefcase, allowed: true },
-    { label: 'Workspace Customer', sub: 'DeskShare & Passes', path: '/deskshare/my-bookings', icon: Building2, allowed: true },
-    { label: 'Company Recruiter', sub: 'Talent & Pipeline', path: '/recruiter/dashboard', icon: Sparkles, allowed: user.role === 'COMPANY' || user.role === 'ADMIN' },
-    { label: 'Workspace Provider', sub: 'Inventory & Check-In', path: '/provider/dashboard', icon: UserCheck, allowed: user.role === 'PROVIDER' || user.role === 'COMPANY' || user.role === 'ADMIN' },
-    { label: 'Company Portal', sub: 'HR, Credits & Spaces', path: '/company/dashboard', icon: LayoutDashboard, allowed: user.role === 'COMPANY' || user.role === 'ADMIN' },
-    { label: 'Platform Admin', sub: 'KYC, Audit & Finance', path: '/admin/dashboard', icon: ShieldCheck, allowed: user.role === 'ADMIN' },
-  ].filter((c) => c.allowed);
+  const isAdmin = user.role === 'ADMIN';
+  const isCandidate = user.role === 'CANDIDATE';
+  const isCompany = user.role === 'COMPANY';
+  const isProvider = user.role === 'PROVIDER';
+
+  const contexts = isAdmin
+    ? [{ label: 'Platform Admin', sub: 'Governance, Analytics & Settings', path: '/admin/dashboard', icon: ShieldCheck, allowed: true }]
+    : isCompany
+      ? [
+          { label: 'Company Portal', sub: 'Profile, Team & Analytics', path: '/company/dashboard', icon: LayoutDashboard, allowed: true },
+          { label: 'Company Recruiter', sub: 'Talent & Hiring Pipeline', path: '/recruiter/dashboard', icon: Sparkles, allowed: true },
+        ]
+      : isProvider
+        ? [{ label: 'Workspace Provider', sub: 'Inventory, Bookings & Check-In', path: '/provider/dashboard', icon: UserCheck, allowed: true }]
+        : isCandidate
+          ? [
+              { label: 'Candidate', sub: 'Profile & Invitations', path: '/candidate/dashboard', icon: Briefcase, allowed: true },
+              { label: 'Workspace Customer', sub: 'DeskShare & Passes', path: '/deskshare/my-bookings', icon: Building2, allowed: true },
+            ]
+          : [];
 
   return (
     <div className="relative" ref={ref}>

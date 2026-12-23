@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, Download, ShieldCheck } from 'lucide-react';
 import { apiRequest } from '@/services/api';
 import { AdminShell } from './AdminShell';
+import { downloadAdminCsv } from './AdminAnalyticsPage';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -61,7 +62,7 @@ export function AdminAuditPage() {
   };
 
   const downloadCsv = (type: 'audit' | 'users' | 'finance') => {
-    window.open(`/api/admin/reports/export/${type}`, '_blank', 'noopener,noreferrer');
+    downloadAdminCsv(type).catch(() => {});
   };
 
   return (

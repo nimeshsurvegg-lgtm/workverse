@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import {
   Briefcase,
   Building2,
@@ -244,6 +244,10 @@ export function DashboardPage() {
     );
   }
 
+  if (user.role === 'ADMIN') {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
   const handleSaveCandidateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     const skills = candForm.skillsText
@@ -441,13 +445,6 @@ export function DashboardPage() {
               <Building2 className="h-4 w-4" /> Book a Desk
             </Button>
           </Link>
-          {user.role === 'ADMIN' && (
-            <Link to="/admin">
-              <Button variant="navy" size="sm">
-                Open Admin Panel
-              </Button>
-            </Link>
-          )}
         </div>
       </div>
 
@@ -458,9 +455,9 @@ export function DashboardPage() {
       )}
 
       {/* Linear-style Sidebar + Main Workspace Layout */}
-      <div className="grid gap-8 lg:grid-cols-12">
-        <aside className="lg:col-span-3">
-          <Card className="sticky top-24 space-y-5 p-5 shadow-card">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-12 lg:gap-8">
+        <aside className="min-w-0 lg:col-span-3">
+          <Card className="space-y-5 p-4 shadow-card sm:p-5 lg:sticky lg:top-24">
             <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand font-display text-sm font-bold text-white">
                 {user.fullName.slice(0, 2).toUpperCase()}
@@ -566,15 +563,15 @@ export function DashboardPage() {
           </Card>
         </aside>
 
-        <div className="lg:col-span-9">
+        <div className="min-w-0 lg:col-span-9">
           {/* Stats Grid */}
-          <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mb-6 grid min-w-0 grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {Object.entries(stats).map(([key, val]) => (
-              <Card key={key} className="p-5 shadow-card">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <Card key={key} className="p-3.5 shadow-card sm:p-5">
+                <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:text-xs">
                   {key.replace(/([A-Z])/g, ' $1')}
                 </p>
-                <p className="mt-2 font-display text-2xl font-extrabold text-navy-900">
+                <p className="mt-1.5 truncate font-display text-lg font-extrabold text-navy-900 sm:mt-2 sm:text-2xl">
                   {typeof val === 'boolean'
                     ? val
                       ? 'Verified'
@@ -589,7 +586,7 @@ export function DashboardPage() {
 
       {/* Overview Tab */}
       {tab === 'overview' && (
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:gap-8">
           {(user.role === 'CANDIDATE' || user.role === 'COMPANY') && (
             <Card className="p-6">
               <h2 className="font-display text-lg font-bold text-navy-900">

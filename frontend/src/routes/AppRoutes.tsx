@@ -79,6 +79,8 @@ import { AdminBusinessesPage } from '@/modules/admin/AdminBusinessesPage';
 import { AdminModerationPage } from '@/modules/admin/AdminModerationPage';
 import { AdminFinancePage } from '@/modules/admin/AdminFinancePage';
 import { AdminAuditPage } from '@/modules/admin/AdminAuditPage';
+import { AdminAnalyticsPage } from '@/modules/admin/AdminAnalyticsPage';
+import { AdminSettingsPage } from '@/modules/admin/AdminSettingsPage';
 import { AdminPage } from '@/pages/AdminPage';
 import { AccountSettingsPage } from '@/modules/settings/AccountSettingsPage';
 import { SupportCentrePage } from '@/modules/settings/SupportCentrePage';
@@ -255,11 +257,14 @@ export function AppRoutes() {
           <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
             <Route path="/admin" element={<AdminOverviewPage />} />
             <Route path="/admin/dashboard" element={<AdminOverviewPage />} />
+            <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
             <Route path="/admin/organizations" element={<AdminBusinessesPage />} />
             <Route path="/admin/moderation" element={<AdminModerationPage />} />
             <Route path="/admin/finance" element={<AdminFinancePage />} />
+            <Route path="/admin/audit" element={<AdminAuditPage />} />
             <Route path="/admin/audit-logs" element={<AdminAuditPage />} />
+            <Route path="/admin/settings" element={<AdminSettingsPage />} />
             <Route path="/admin/legacy" element={<AdminPage />} />
           </Route>
 

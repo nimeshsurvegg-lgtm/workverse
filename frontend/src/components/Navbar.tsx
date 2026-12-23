@@ -100,7 +100,7 @@ export function Navbar() {
             <NavLink to="/about" className={navLinkClass}>About</NavLink>
             <NavLink to="/how-it-works" className={navLinkClass}>How It Works</NavLink>
             <NavLink to="/pricing" className={navLinkClass}>Pricing</NavLink>
-            {user && (
+            {user && user.role !== 'ADMIN' && (
               <NavLink to="/dashboard" className={navLinkClass}>
                 <span className="inline-flex items-center gap-1">
                   <LayoutDashboard className="h-4 w-4" />
@@ -109,7 +109,7 @@ export function Navbar() {
               </NavLink>
             )}
             {user?.role === 'ADMIN' && (
-              <NavLink to="/admin" className={navLinkClass}>
+              <NavLink to="/admin/dashboard" className={navLinkClass}>
                 <span className="inline-flex items-center gap-1">
                   <ShieldCheck className="h-4 w-4" />
                   Admin

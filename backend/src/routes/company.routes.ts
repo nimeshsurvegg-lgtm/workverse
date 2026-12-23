@@ -11,7 +11,7 @@ import {
 import { authenticate, requireRole } from '../middleware/auth';
 
 const router = Router();
-const guard = [authenticate, requireRole('COMPANY', 'ADMIN')];
+const guard = [authenticate, requireRole('COMPANY')];
 
 router.get('/dashboard', ...guard, getCompanyDashboard);
 router.get('/profile', ...guard, getCompanyProfile);
